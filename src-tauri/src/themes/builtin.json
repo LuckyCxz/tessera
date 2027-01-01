@@ -1,0 +1,769 @@
+[
+ {
+  "schema": 1,
+  "id": "midnight",
+  "name": "Midnight",
+  "author": "Tessera",
+  "description": "Deep indigo night over quiet hills, with a big soft clock.",
+  "light": false,
+  "colors": {
+   "base": "#10131f",
+   "surface": "#1b2136",
+   "text": "#e9ecfa",
+   "muted": "#959dbd",
+   "accent": "#9db2ff",
+   "accent2": "#f2b8a0"
+  },
+  "typography": {
+   "display": "Bricolage Grotesque",
+   "body": "Onest",
+   "weight": 500,
+   "tracking": -0.03
+  },
+  "surface": {
+   "style": "glass",
+   "radius": 22,
+   "blur": 28,
+   "opacity": 0.5,
+   "border": 0.1,
+   "shadow": 0.35
+  },
+  "motion": {
+   "speed": 1,
+   "feel": "soft"
+  },
+  "wallpaper": {
+   "type": "scene",
+   "scene": "drift",
+   "speed": 0.5,
+   "colors": [
+    "#0b0e1a",
+    "#1c2547",
+    "#9db2ff",
+    "#f2b8a0"
+   ]
+  },
+  "widgets": [
+   {
+    "kind": "clock",
+    "x": 0.04,
+    "y": 0.07,
+    "w": 420,
+    "h": 170,
+    "config": {
+     "variant": "large",
+     "bare": true
+    }
+   },
+   {
+    "kind": "calendar",
+    "x": 0.04,
+    "y": 0.34,
+    "w": 300,
+    "h": 310,
+    "config": {}
+   },
+   {
+    "kind": "tasks",
+    "x": 0.04,
+    "y": 0.68,
+    "w": 300,
+    "h": 260,
+    "config": {}
+   },
+   {
+    "kind": "weather",
+    "x": 0.97,
+    "y": 0.07,
+    "w": 300,
+    "h": 180,
+    "config": {}
+   },
+   {
+    "kind": "system",
+    "x": 0.97,
+    "y": 0.28,
+    "w": 300,
+    "h": 190,
+    "config": {}
+   }
+  ],
+  "dock": {
+   "position": "bottom",
+   "icon_size": 46,
+   "gap": 10,
+   "magnification": 1.5,
+   "opacity": 0.55,
+   "radius": 24,
+   "background": ""
+  }
+ },
+ {
+  "schema": 1,
+  "id": "nordic",
+  "name": "Nordic",
+  "author": "Tessera",
+  "description": "Cold light on a fjord. Calm blues, generous space, solid cards.",
+  "light": false,
+  "colors": {
+   "base": "#232b36",
+   "surface": "#2f3946",
+   "text": "#eceff4",
+   "muted": "#a3b1c4",
+   "accent": "#8fc7d6",
+   "accent2": "#e3c48f"
+  },
+  "typography": {
+   "display": "Jost",
+   "body": "Jost",
+   "weight": 400,
+   "tracking": 0
+  },
+  "surface": {
+   "style": "solid",
+   "radius": 10,
+   "blur": 0,
+   "opacity": 0.92,
+   "border": 0.05,
+   "shadow": 0.2
+  },
+  "motion": {
+   "speed": 0.8,
+   "feel": "soft"
+  },
+  "wallpaper": {
+   "type": "scene",
+   "scene": "fjord",
+   "speed": 0.4,
+   "colors": [
+    "#dfe8ee",
+    "#8fb0c0",
+    "#3c5566",
+    "#1d2a36"
+   ]
+  },
+  "widgets": [
+   {
+    "kind": "clock",
+    "x": 0.97,
+    "y": 0.06,
+    "w": 300,
+    "h": 140,
+    "config": {
+     "variant": "date"
+    }
+   },
+   {
+    "kind": "weather",
+    "x": 0.97,
+    "y": 0.24,
+    "w": 300,
+    "h": 180,
+    "config": {}
+   },
+   {
+    "kind": "notes",
+    "x": 0.97,
+    "y": 0.45,
+    "w": 300,
+    "h": 240,
+    "config": {}
+   },
+   {
+    "kind": "habits",
+    "x": 0.03,
+    "y": 0.7,
+    "w": 360,
+    "h": 240,
+    "config": {}
+   }
+  ],
+  "dock": {
+   "position": "left",
+   "icon_size": 42,
+   "gap": 12,
+   "magnification": 1.0,
+   "opacity": 0.92,
+   "radius": 12,
+   "background": "#2f3946"
+  }
+ },
+ {
+  "schema": 1,
+  "id": "cyberpunk",
+  "name": "Cyberpunk",
+  "author": "Tessera",
+  "description": "Rain-slick neon streets, hard edges and live readouts.",
+  "light": false,
+  "colors": {
+   "base": "#0d0716",
+   "surface": "#1a0d2b",
+   "text": "#f4e9ff",
+   "muted": "#a88bc7",
+   "accent": "#ff3d8b",
+   "accent2": "#2de2e6"
+  },
+  "typography": {
+   "display": "Chakra Petch",
+   "body": "Chakra Petch",
+   "weight": 600,
+   "tracking": 0.02
+  },
+  "surface": {
+   "style": "outline",
+   "radius": 2,
+   "blur": 10,
+   "opacity": 0.62,
+   "border": 0.7,
+   "shadow": 0
+  },
+  "motion": {
+   "speed": 1.4,
+   "feel": "snap"
+  },
+  "wallpaper": {
+   "type": "scene",
+   "scene": "neon",
+   "speed": 1,
+   "colors": [
+    "#12061f",
+    "#ff3d8b",
+    "#2de2e6",
+    "#f9c80e"
+   ]
+  },
+  "widgets": [
+   {
+    "kind": "clock",
+    "x": 0.03,
+    "y": 0.05,
+    "w": 360,
+    "h": 130,
+    "config": {
+     "variant": "digital",
+     "seconds": true
+    }
+   },
+   {
+    "kind": "system",
+    "x": 0.03,
+    "y": 0.24,
+    "w": 360,
+    "h": 220,
+    "config": {}
+   },
+   {
+    "kind": "network",
+    "x": 0.03,
+    "y": 0.49,
+    "w": 360,
+    "h": 160,
+    "config": {}
+   },
+   {
+    "kind": "storage",
+    "x": 0.97,
+    "y": 0.05,
+    "w": 300,
+    "h": 180,
+    "config": {}
+   },
+   {
+    "kind": "text",
+    "x": 0.97,
+    "y": 0.9,
+    "w": 420,
+    "h": 70,
+    "config": {
+     "text": "Wake up. Patch in.",
+     "align": "right"
+    }
+   }
+  ],
+  "dock": {
+   "position": "bottom",
+   "icon_size": 40,
+   "gap": 6,
+   "magnification": 1.25,
+   "opacity": 0.7,
+   "radius": 2,
+   "background": "#1a0d2b"
+  }
+ },
+ {
+  "schema": 1,
+  "id": "minimal",
+  "name": "Minimal",
+  "author": "Tessera",
+  "description": "Warm daylight, one line of time, nothing else asking for attention.",
+  "light": true,
+  "colors": {
+   "base": "#f1f2f0",
+   "surface": "#ffffff",
+   "text": "#23262a",
+   "muted": "#74797f",
+   "accent": "#3d5a80",
+   "accent2": "#c9705a"
+  },
+  "typography": {
+   "display": "Jost",
+   "body": "Onest",
+   "weight": 300,
+   "tracking": -0.01
+  },
+  "surface": {
+   "style": "bare",
+   "radius": 14,
+   "blur": 0,
+   "opacity": 0,
+   "border": 0,
+   "shadow": 0
+  },
+  "motion": {
+   "speed": 0.7,
+   "feel": "soft"
+  },
+  "wallpaper": {
+   "type": "scene",
+   "scene": "paper",
+   "speed": 0.25,
+   "colors": [
+    "#e9ebe8",
+    "#d5dad8",
+    "#f7f5ef",
+    "#c2ccd0"
+   ]
+  },
+  "widgets": [
+   {
+    "kind": "clock",
+    "x": 0.5,
+    "y": 0.38,
+    "w": 420,
+    "h": 140,
+    "config": {
+     "variant": "large",
+     "align": "center"
+    }
+   },
+   {
+    "kind": "text",
+    "x": 0.5,
+    "y": 0.55,
+    "w": 420,
+    "h": 60,
+    "config": {
+     "text": "One thing at a time.",
+     "align": "center",
+     "size": 17
+    }
+   },
+   {
+    "kind": "tasks",
+    "x": 0.97,
+    "y": 0.94,
+    "w": 280,
+    "h": 220,
+    "config": {}
+   }
+  ],
+  "dock": {
+   "position": "bottom",
+   "icon_size": 36,
+   "gap": 14,
+   "magnification": 1.0,
+   "opacity": 0,
+   "radius": 18,
+   "background": ""
+  }
+ },
+ {
+  "schema": 1,
+  "id": "monochrome",
+  "name": "Monochrome",
+  "author": "Tessera",
+  "description": "Contour lines, one typeface, no colour at all.",
+  "light": false,
+  "colors": {
+   "base": "#161616",
+   "surface": "#202020",
+   "text": "#f2f2f2",
+   "muted": "#9a9a9a",
+   "accent": "#ffffff",
+   "accent2": "#7d7d7d"
+  },
+  "typography": {
+   "display": "JetBrains Mono",
+   "body": "JetBrains Mono",
+   "weight": 300,
+   "tracking": -0.04
+  },
+  "surface": {
+   "style": "outline",
+   "radius": 0,
+   "blur": 0,
+   "opacity": 0.8,
+   "border": 0.28,
+   "shadow": 0
+  },
+  "motion": {
+   "speed": 0.6,
+   "feel": "snap"
+  },
+  "wallpaper": {
+   "type": "scene",
+   "scene": "contour",
+   "speed": 0.35,
+   "colors": [
+    "#141414",
+    "#3a3a3a",
+    "#6b6b6b"
+   ]
+  },
+  "widgets": [
+   {
+    "kind": "clock",
+    "x": 0.03,
+    "y": 0.05,
+    "w": 300,
+    "h": 110,
+    "config": {
+     "variant": "digital",
+     "seconds": true
+    }
+   },
+   {
+    "kind": "calendar",
+    "x": 0.03,
+    "y": 0.22,
+    "w": 300,
+    "h": 290,
+    "config": {}
+   },
+   {
+    "kind": "storage",
+    "x": 0.03,
+    "y": 0.57,
+    "w": 300,
+    "h": 160,
+    "config": {}
+   },
+   {
+    "kind": "notes",
+    "x": 0.97,
+    "y": 0.05,
+    "w": 320,
+    "h": 300,
+    "config": {}
+   },
+   {
+    "kind": "countdown",
+    "x": 0.97,
+    "y": 0.94,
+    "w": 300,
+    "h": 110,
+    "config": {}
+   }
+  ],
+  "dock": {
+   "position": "right",
+   "icon_size": 34,
+   "gap": 8,
+   "magnification": 1.0,
+   "opacity": 0.85,
+   "radius": 0,
+   "background": "#161616"
+  }
+ },
+ {
+  "schema": 1,
+  "id": "aurora",
+  "name": "Aurora",
+  "author": "Tessera",
+  "description": "Slow green light over snow, seen through thick glass.",
+  "light": false,
+  "colors": {
+   "base": "#08181c",
+   "surface": "#10282c",
+   "text": "#e6fbf4",
+   "muted": "#8fb8b0",
+   "accent": "#6ff0c0",
+   "accent2": "#b69bff"
+  },
+  "typography": {
+   "display": "Outfit",
+   "body": "Outfit",
+   "weight": 300,
+   "tracking": -0.02
+  },
+  "surface": {
+   "style": "glass",
+   "radius": 30,
+   "blur": 40,
+   "opacity": 0.34,
+   "border": 0.16,
+   "shadow": 0.25
+  },
+  "motion": {
+   "speed": 0.9,
+   "feel": "spring"
+  },
+  "wallpaper": {
+   "type": "scene",
+   "scene": "aurora",
+   "speed": 0.7,
+   "colors": [
+    "#041014",
+    "#6ff0c0",
+    "#3aa7c9",
+    "#b69bff"
+   ]
+  },
+  "widgets": [
+   {
+    "kind": "clock",
+    "x": 0.5,
+    "y": 0.08,
+    "w": 460,
+    "h": 170,
+    "config": {
+     "variant": "large",
+     "align": "center",
+     "bare": true
+    }
+   },
+   {
+    "kind": "weather",
+    "x": 0.04,
+    "y": 0.62,
+    "w": 300,
+    "h": 180,
+    "config": {}
+   },
+   {
+    "kind": "habits",
+    "x": 0.5,
+    "y": 0.8,
+    "w": 380,
+    "h": 220,
+    "config": {}
+   },
+   {
+    "kind": "calendar",
+    "x": 0.97,
+    "y": 0.58,
+    "w": 300,
+    "h": 310,
+    "config": {}
+   }
+  ],
+  "dock": {
+   "position": "bottom",
+   "icon_size": 50,
+   "gap": 12,
+   "magnification": 1.7,
+   "opacity": 0.38,
+   "radius": 30,
+   "background": ""
+  }
+ },
+ {
+  "schema": 1,
+  "id": "retro",
+  "name": "Retro",
+  "author": "Tessera",
+  "description": "A low sun, a terminal font and chunky blocks.",
+  "light": false,
+  "colors": {
+   "base": "#2a1633",
+   "surface": "#3c1f45",
+   "text": "#ffe9c9",
+   "muted": "#d3a6a8",
+   "accent": "#ffb13b",
+   "accent2": "#ff5d73"
+  },
+  "typography": {
+   "display": "VT323",
+   "body": "VT323",
+   "weight": 400,
+   "tracking": 0.01
+  },
+  "surface": {
+   "style": "solid",
+   "radius": 4,
+   "blur": 0,
+   "opacity": 0.95,
+   "border": 0.5,
+   "shadow": 0.5
+  },
+  "motion": {
+   "speed": 1,
+   "feel": "snap"
+  },
+  "wallpaper": {
+   "type": "scene",
+   "scene": "sunset",
+   "speed": 0.6,
+   "colors": [
+    "#2a1633",
+    "#ff5d73",
+    "#ffb13b",
+    "#5b2a86"
+   ]
+  },
+  "widgets": [
+   {
+    "kind": "clock",
+    "x": 0.03,
+    "y": 0.06,
+    "w": 340,
+    "h": 140,
+    "config": {
+     "variant": "digital"
+    }
+   },
+   {
+    "kind": "countdown",
+    "x": 0.03,
+    "y": 0.24,
+    "w": 340,
+    "h": 120,
+    "config": {}
+   },
+   {
+    "kind": "tasks",
+    "x": 0.03,
+    "y": 0.4,
+    "w": 340,
+    "h": 300,
+    "config": {}
+   },
+   {
+    "kind": "system",
+    "x": 0.97,
+    "y": 0.06,
+    "w": 300,
+    "h": 200,
+    "config": {}
+   },
+   {
+    "kind": "text",
+    "x": 0.97,
+    "y": 0.27,
+    "w": 300,
+    "h": 90,
+    "config": {
+     "text": "READY.",
+     "size": 40
+    }
+   }
+  ],
+  "dock": {
+   "position": "bottom",
+   "icon_size": 48,
+   "gap": 8,
+   "magnification": 1.2,
+   "opacity": 0.95,
+   "radius": 6,
+   "background": "#3c1f45"
+  }
+ },
+ {
+  "schema": 1,
+  "id": "glass",
+  "name": "Glass",
+  "author": "Tessera",
+  "description": "Clear panels over drifting colour. The lightest of the set.",
+  "light": true,
+  "colors": {
+   "base": "#e8ecf7",
+   "surface": "#ffffff",
+   "text": "#1e2340",
+   "muted": "#656c8c",
+   "accent": "#5b5bd6",
+   "accent2": "#e0659a"
+  },
+  "typography": {
+   "display": "Outfit",
+   "body": "Onest",
+   "weight": 500,
+   "tracking": -0.02
+  },
+  "surface": {
+   "style": "glass",
+   "radius": 26,
+   "blur": 44,
+   "opacity": 0.42,
+   "border": 0.6,
+   "shadow": 0.16
+  },
+  "motion": {
+   "speed": 1.1,
+   "feel": "spring"
+  },
+  "wallpaper": {
+   "type": "scene",
+   "scene": "prism",
+   "speed": 0.6,
+   "colors": [
+    "#dfe7ff",
+    "#ffc9de",
+    "#b9d3ff",
+    "#d9c6ff"
+   ]
+  },
+  "widgets": [
+   {
+    "kind": "clock",
+    "x": 0.04,
+    "y": 0.06,
+    "w": 320,
+    "h": 150,
+    "config": {
+     "variant": "analog"
+    }
+   },
+   {
+    "kind": "weather",
+    "x": 0.04,
+    "y": 0.26,
+    "w": 320,
+    "h": 180,
+    "config": {}
+   },
+   {
+    "kind": "reminders",
+    "x": 0.04,
+    "y": 0.47,
+    "w": 320,
+    "h": 280,
+    "config": {}
+   },
+   {
+    "kind": "calendar",
+    "x": 0.97,
+    "y": 0.06,
+    "w": 300,
+    "h": 310,
+    "config": {}
+   },
+   {
+    "kind": "network",
+    "x": 0.97,
+    "y": 0.4,
+    "w": 300,
+    "h": 150,
+    "config": {}
+   }
+  ],
+  "dock": {
+   "position": "bottom",
+   "icon_size": 52,
+   "gap": 12,
+   "magnification": 1.6,
+   "opacity": 0.45,
+   "radius": 28,
+   "background": "#ffffff"
+  }
+ }
+]
