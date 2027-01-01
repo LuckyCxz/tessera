@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 (2027-01-01)
+
+- The dock stays on screen unless you ask it to hide. Hiding is now one choice on the Dock page. If you liked it sliding away from windows, choose "Hide when a window needs the space"
+- Opening an app you keep in the dock lights up its icon instead of adding a second one. This fixes Chrome, File Explorer, Discord, Steam and Claude, among others
+- Apps from the Microsoft Store and similar installers show their real name and icon in the dock
+- Tessera's own dock no longer shows up as an open app
+- Running the installer yourself now adds a Tessera icon to your desktop
+
 ## 0.3.0 (2027-01-01)
 
 - Tessera checks for updates when it starts, shows what changed, and updates itself when you say yes

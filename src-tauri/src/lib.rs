@@ -117,7 +117,7 @@ pub(crate) fn start_modules(app: &AppHandle) {
     module!(c.modules.media || c.modules.overlay, "media", media::run);
     module!(c.modules.overlay && c.overlay.windows_notifications, "notifications", notifications::run);
     module!(c.modules.gaming || c.modules.wallpaper, "gaming", gaming::run);
-    module!(c.modules.dock && c.dock.layer == "dodge", "dock", dock::watch);
+    module!(c.modules.dock && c.dock.layer == "slide", "dock", dock::watch);
     if c.modules.dock && c.taskbar.hide { s.start(app, "taskbar", dock::replace_taskbar) } else { s.stop(app, "taskbar"); dock::restore_taskbar(&st); }
     if !c.modules.files { st.index_stop.store(true, std::sync::atomic::Ordering::Relaxed); }
     module!(c.modules.files, "files", files::run);

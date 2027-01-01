@@ -20,6 +20,10 @@ pub enum OsEvent { Clipboard, Display, Suspend, Resume, ExplorerRestarted }
 #[derive(Clone, Debug, Serialize, Deserialize, TS)] #[ts(export)]
 pub struct AppEntry { pub id: String, pub name: String }
 
+/// What Windows knows about an installed app or shortcut. `program` is the .exe it starts, when it has one.
+#[derive(Clone, Debug, Default)]
+pub struct AppDetails { pub name: String, pub program: Option<String> }
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, TS)] #[ts(export)]
 pub struct MediaInfo {
     /** false = no app is offering a media session */ pub available: bool,

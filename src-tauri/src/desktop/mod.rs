@@ -1,7 +1,7 @@
 //! Owns every window outside the main one. Callers never touch windows
 //! directly: they change state and call `sync`, and one task reconciles the
 //! windows that exist with the windows that should exist.
-use crate::{error::{Error, Result}, events, gaming, platform::{self, Rect}, wallpaper, AppState};
+use crate::{error::{Error, Result}, events, gaming, platform::{self, AppWindow, Rect}, wallpaper, AppState};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, time::Duration};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -40,6 +40,13 @@ pub fn monitors(app: &AppHandle) -> Vec<MonitorInfo> {
 
 fn slug(id: &str) -> String { id.chars().filter(|c| c.is_ascii_alphanumeric()).collect() }
 fn encode(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect() }
+
+/// Windows that belong on a taskbar. Of Tessera's own windows only the main one
+/// does: otherwise the dock would list itself and count as covering itself.
+pub fn app_windows(app: &AppHandle) -> Vec<AppWindow> {
+    let own: Vec<isize> = app.webview_windows().iter().filter(|(l, _)| l.as_str() != "main").map(|(_, w)| hwnd(w)).collect();
+    platform::shell::windows().into_iter().filter(|w| !own.contains(&w.handle)).collect()
+}
 
 /// Ask for a reconcile soon. Cheap, and safe to call from any thread.
 pub fn sync(app: &AppHandle) { app.state::<AppState>().desktop_dirty.notify_one(); }
@@ -177,6 +184,10 @@ fn ensure(app: &AppHandle, label: &str, s: &Spec) -> Result<()> {
         })?;
     }
     if s.visible != w.is_visible()? { if s.visible { w.show()?; } else { w.hide()?; } }
+    // Showing a window makes the window library write its own styles again, which
+    // would put this one back in Alt+Tab and let it take focus.
+    let (h, quiet) = (hwnd(&w), !(s.low || matches!(s.role, Role::Surface | Role::Palette)));
+    on_main(app, move || platform::window::tool_window(h, quiet))?;
     Ok(())
 }
 

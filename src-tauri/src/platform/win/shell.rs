@@ -1,5 +1,5 @@
 use super::{wide, Com};
-use crate::{error::{Error, Result}, platform::{AppEntry, AppWindow, Rect, ShellKey}};
+use crate::{error::{Error, Result}, platform::{AppDetails, AppEntry, AppWindow, Rect, ShellKey}};
 use std::{ffi::c_void, path::{Path, PathBuf}};
 use windows::{core::{w, Interface, BOOL, PCWSTR, PWSTR}, Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, System::{Com::*, Threading::*}, UI::{Shell::*, WindowsAndMessaging::*}}};
 
@@ -49,6 +49,29 @@ pub fn list_apps() -> Result<Vec<AppEntry>> {
     }
     out.sort_by_key(|a| a.name.to_lowercase());
     Ok(out)
+}
+
+/// Name and program of one entry in the Applications folder, or None when there is no such entry.
+pub fn app_details(id: &str) -> Option<AppDetails> {
+    use windows::Win32::Storage::EnhancedStorage::PKEY_Link_TargetParsingPath;
+    let _com = Com::new();
+    let path = wide(&format!(r"shell:AppsFolder\{id}"));
+    unsafe {
+        let take = |p: PWSTR| { let s = p.to_string().ok(); CoTaskMemFree(Some(p.0 as _)); s };
+        let i: IShellItem2 = SHCreateItemFromParsingName(PCWSTR(path.as_ptr()), None).ok()?;
+        let name = take(i.GetDisplayName(SIGDN_NORMALDISPLAY).ok()?)?;
+        // File Explorer's entry points at a shell folder instead of its program.
+        let program = if id.eq_ignore_ascii_case("Microsoft.Windows.Explorer") { std::env::var("windir").ok().map(|d| format!(r"{d}\explorer.exe")) }
+            else { i.GetString(&PKEY_Link_TargetParsingPath).ok().and_then(take) };
+        Some(AppDetails { name, program })
+    }
+}
+
+/// The same for a .lnk file that was dropped on the dock.
+pub fn shortcut_details(path: &Path) -> Option<AppDetails> {
+    let _com = Com::new();
+    let program = resolve(path).ok()?.to_string_lossy().into_owned();
+    Some(AppDetails { name: path.file_stem()?.to_string_lossy().into_owned(), program: Some(program) })
 }
 
 pub fn icon(target: &str, is_app: bool, size: u32) -> Result<image::RgbaImage> {
@@ -143,6 +166,20 @@ fn window_app_id(h: HWND) -> Option<String> {
     }
 }
 
+/// App id of a packaged (Store or MSIX) program. Windows gives its windows this
+/// id on the taskbar even though the windows themselves do not declare one.
+fn package_app_id(pid: u32) -> Option<String> {
+    use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
+    unsafe {
+        let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut buf = [0u16; 512];
+        let mut n = buf.len() as u32;
+        let r = GetApplicationUserModelId(p, &mut n, Some(PWSTR(buf.as_mut_ptr())));
+        let _ = CloseHandle(p);
+        (r.0 == 0).then(|| super::unwide(&buf)).filter(|s| !s.is_empty())
+    }
+}
+
 fn top_windows() -> Vec<HWND> {
     unsafe extern "system" fn each(h: HWND, out: LPARAM) -> BOOL {
         use windows::Win32::Graphics::Dwm::*;
@@ -166,7 +203,7 @@ pub fn windows() -> Vec<AppWindow> {
     let fg = unsafe { GetForegroundWindow() };
     let desktop = unsafe { GetShellWindow() };
     top_windows().into_iter().filter(|h| *h != desktop).filter_map(|h| {
-        let (exe, _) = window_exe(h)?;
+        let (exe, pid) = window_exe(h)?;
         if exe.to_lowercase().ends_with(r"\textinputhost.exe") { return None; }
         let mut r = RECT::default();
         let mut t = [0u16; 256];
@@ -175,7 +212,7 @@ pub fn windows() -> Vec<AppWindow> {
             if DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, &mut r as *mut _ as *mut c_void, size_of::<RECT>() as u32).is_err() { let _ = GetWindowRect(h, &mut r); }
             let n = GetWindowTextW(h, &mut t) as usize;
             Some(AppWindow {
-                handle: h.0 as isize, title: String::from_utf16_lossy(&t[..n]), exe, app_id: window_app_id(h).unwrap_or_default(), active: h == fg,
+                handle: h.0 as isize, title: String::from_utf16_lossy(&t[..n]), exe, app_id: window_app_id(h).or_else(|| package_app_id(pid)).unwrap_or_default(), active: h == fg,
                 rect: Rect { x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top }, minimized: IsIconic(h).as_bool(),
             })
         }

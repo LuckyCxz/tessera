@@ -32,7 +32,7 @@ export default function DockPage() {
       panel={<div>
         <h2 className="mb-2 text-lg font-semibold">Appearance</h2>
         <L label="Show the dock"><Toggle label="Show the dock" on={settings.modules.dock} onChange={v => patch({ modules: { dock: v } })} /></L>
-        <F label="When windows need the space"><Select label="When windows need the space" className="w-full" value={cfg.layer} onChange={layer => set({ layer })} options={[{ value: 'dodge', label: 'Slide away, return at the edge' }, { value: 'desktop', label: 'Stay behind windows' }, { value: 'top', label: 'Stay on top' }]} /></F>
+        <F label="Hiding"><Select label="Hiding" className="w-full" value={cfg.auto_hide ? 'edge' : cfg.layer} onChange={v => set(v === 'edge' ? { auto_hide: true, layer: 'top' } : { auto_hide: false, layer: v })} options={[{ value: 'top', label: 'Never hide' }, { value: 'slide', label: 'Hide when a window needs the space' }, { value: 'edge', label: 'Hide until I reach the edge' }, { value: 'desktop', label: 'Stay behind windows' }]} /></F>
         <div className="my-3 border-y border-line py-3"><TaskbarOptions /></div>
         <F label="Position"><Segmented label="Position" value={cfg.position} onChange={position => set({ position })} options={['bottom', 'top', 'left', 'right'].map(v => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))} /></F>
         {monitors.length > 1 && <F label="Display"><Select label="Display" className="w-full" value={cfg.monitor} onChange={monitor => set({ monitor })} options={[{ value: '', label: 'Main display' }, ...monitors.map(m => ({ value: m.id, label: `Display ${m.number}` }))]} /></F>}
@@ -44,7 +44,6 @@ export default function DockPage() {
         <F label="Background opacity"><Slider label="Background opacity" min={0} max={100} value={Math.round(cfg.opacity * 100)} format={v => `${v}%`} onChange={v => set({ opacity: v / 100 })} /></F>
         <L label="Background colour"><span className="flex items-center gap-2">{cfg.background && <Button kind="ghost" onClick={() => set({ background: '' })}>Use theme</Button>}<ColorInput label="Background colour" value={cfg.background || theme.colors.surface} onChange={background => set({ background })} /></span></L>
         <L label="Glass highlights"><Toggle label="Glass highlights" on={cfg.blur} onChange={blur => set({ blur })} /></L>
-        <L label="Hide until I reach the edge"><Toggle label="Hide until I reach the edge" on={cfg.auto_hide} onChange={auto_hide => set({ auto_hide })} /></L>
         <L label="Mark running apps"><Toggle label="Mark running apps" on={cfg.show_running} onChange={show_running => set({ show_running })} /></L>
         <L label="Show apps that aren’t pinned"><Toggle label="Show apps that aren’t pinned" on={cfg.show_windows} onChange={show_windows => set({ show_windows })} /></L>
       </div>}>
@@ -74,7 +73,7 @@ export default function DockPage() {
 
 function TaskbarOptions() {
   const { taskbar: t, dock } = useApp(s => s.settings)
-  const turn = (hide: boolean) => patch({ taskbar: { hide }, ...(hide ? { modules: { dock: true }, dock: { show_windows: true, ...(dock.layer === 'desktop' ? { layer: 'dodge' } : {}) } } : {}) })
+  const turn = (hide: boolean) => patch({ taskbar: { hide }, ...(hide ? { modules: { dock: true }, dock: { show_windows: true, ...(dock.layer === 'desktop' ? { layer: 'top' } : {}) } } : {}) })
   return <>
     <h3 className="font-semibold">Windows taskbar</h3>
     <L label="Replace it with the dock"><Toggle label="Replace the taskbar with the dock" on={t.hide} onChange={turn} /></L>

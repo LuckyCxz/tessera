@@ -50,7 +50,7 @@ settings! {
     DockSettings {
         position: String = "bottom".into(), monitor: String = String::new(), icon_size: f64 = 44.0, gap: f64 = 10.0,
         magnification: f64 = 1.5, auto_hide: bool = false, opacity: f64 = 0.72, blur: bool = true, radius: f64 = 20.0,
-        background: String = String::new(), show_running: bool = true, show_windows: bool = true, layer: String = "dodge".into(), margin: f64 = 10.0,
+        background: String = String::new(), show_running: bool = true, show_windows: bool = true, layer: String = "top".into(), margin: f64 = 10.0,
     }
     Taskbar { hide: bool = false, start: bool = true, clock: bool = true, status: bool = true }
     MediaSettings {
@@ -88,7 +88,9 @@ impl Settings {
         c(&mut self.widgets.snap_distance, 0.0, 40.0);
         one_of(&mut self.wallpaper.fit, &["cover", "contain", "stretch"]);
         one_of(&mut self.dock.position, &["bottom", "top", "left", "right"]);
-        one_of(&mut self.dock.layer, &["dodge", "top", "desktop"]);
+        // Up to 0.3.0 the default was "dodge", which hid the dock even with hiding
+        // switched off. It is no longer a value, so those docks now stay on screen.
+        one_of(&mut self.dock.layer, &["top", "slide", "desktop"]);
         c(&mut self.dock.icon_size, 24.0, 96.0);
         c(&mut self.dock.gap, 0.0, 32.0);
         c(&mut self.dock.magnification, 1.0, 2.2);
@@ -175,6 +177,13 @@ mod tests {
         let s = Settings::default();
         assert!(!s.modules.clipboard && !s.modules.files && !s.privacy.online_weather && !s.privacy.online_lyrics
             && !s.privacy.recent_files && !s.overlay.windows_notifications);
+    }
+
+    #[test]
+    fn docks_from_older_versions_stop_hiding() {
+        let s = Storage::memory();
+        s.set("settings", &json!({"dock": {"layer": "dodge", "auto_hide": false}})).unwrap();
+        assert_eq!(Config::load(&s).get().dock.layer, "top");
     }
 
     #[test]
