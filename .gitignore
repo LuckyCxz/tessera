@@ -7,4 +7,5 @@ THIRD-PARTY-NOTICES.txt
 PRIVATE key*
 src-tauri/gen
 release
+out
 *.log
