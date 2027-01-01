@@ -17,6 +17,7 @@
     return { psnr: mse ? 10 * Math.log10(65025 / mse) : 99, visible: (off / (a.length / 4)) * 100 }
   }
   window.names = Object.keys(scenes)
+  window.stepOf = (name) => scenes[name].step ?? 0.12
   /** Error halfway between two full frames, where blending is furthest from the truth. */
   window.quality = (name, step) => {
     const full = make(name), mix = make(name)

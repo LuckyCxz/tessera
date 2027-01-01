@@ -56,7 +56,7 @@ vec3 scene(vec2 u,vec2 p){vec3 c=mix(A,B,smoothstep(-.1,1.1,1.-u.y+.25*u.x));
   pane*=smoothstep(1.,.1,length(q*vec2(.9,.75)));
   vec2 l=p*3.2+vec2(.12*sin(T*.35),.08*sin(T*.27));float leaf=smoothstep(.5,.66,fb(l+fb(l*1.7+4.)*.9));
   c=mix(c,C,pane*.9*(1.-leaf*.7));c=mix(c,D,(1.-pane)*.22*(.5+.5*u.y));return c;}` },
-  contour: { name: 'Contours', res: 1, step: 0.12, defaults: ['#141414', '#3a3a3a', '#6b6b6b', '#ffffff'], glsl: `
+  contour: { name: 'Contours', res: 1, step: 0.06, defaults: ['#141414', '#3a3a3a', '#6b6b6b', '#ffffff'], glsl: `
 float hg(vec2 q){return fb(q*1.15+vec2(T*.012,T*.007))+.35*fb(q*.5-T*.01);}
 vec3 scene(vec2 u,vec2 p){float v=hg(p)*17.;float e=1.6/R.y;float g=length(vec2(hg(p+vec2(e,0.))*17.-v,hg(p+vec2(0.,e))*17.-v))/1.6+.0008;
   float d=min(fract(v),1.-fract(v))/g;float major=step(mod(floor(v+.5),5.),.5);

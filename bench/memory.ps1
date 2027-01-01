@@ -5,13 +5,13 @@ if (-not $env:GITHUB_ACTIONS) { throw 'This script replaces Tessera data and onl
 $ErrorActionPreference = 'Stop'
 $data = "$env:LOCALAPPDATA\app.tessera.desktop"
 
+# A value starting with "seed:" leaves a part of the desktop out; anything else is passed to the browser engine.
 $groups = @{
+  parts = [ordered]@{ base = ''; nowallpaper = 'seed:nowallpaper'; nowidgets = 'seed:nowidgets'; nodock = 'seed:nodock' }
   a = [ordered]@{ base = ''; js = '--js-flags=--optimize-for-size,--max-semi-space-size=1'; gpumem = '--force-gpu-mem-available-mb=64'; discard = '--force-gpu-mem-discardable-limit-mb=16' }
   b = [ordered]@{ base = ''; lowend = '--enable-low-end-device-mode'; raster = '--num-raster-threads=1'; ingpu = '--in-process-gpu' }
   c = [ordered]@{ base = ''; quiet = '--disable-background-networking --disable-component-update --disable-sync --disable-extensions --disable-default-apps'; netin = '--enable-features=NetworkServiceInProcess2'; noraster = '--disable-gpu-rasterization' }
-  app = [ordered]@{ base = '' }
 }
-
 function Get-Tree {
   Get-CimInstance Win32_Process | Where-Object { ($_.ExecutablePath -eq $Exe -and $_.CommandLine -notmatch '--taskbar-guard') -or ($_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -match 'app\.tessera\.desktop') }
 }
@@ -35,15 +35,20 @@ function Get-Sample {
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null } catch { "resolution stays as it is: $_" }
 Stop-App
 Start-Process $Exe -ArgumentList '--minimized'; Start-Sleep 12; Stop-App
-python "$PSScriptRoot\seed.py" "$data\tessera.db"
-if ($LASTEXITCODE) { throw 'seeding failed' }
 
 $sum = [ordered]@{}
 for ($n = 1; $n -le $Rounds; $n++) {
   foreach ($v in $groups[$Group].GetEnumerator()) {
-    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $v.Value
+    $seed = if ($v.Value -like 'seed:*') { $v.Value.Substring(5) } else { '' }
+    $flags = if ($seed) { '' } else { $v.Value }
+    python "$PSScriptRoot\seed.py" "$data\tessera.db" $seed | Out-Null
+    if ($LASTEXITCODE) { throw 'seeding failed' }
+    $env:TESSERA_BENCH_ARGS = $flags
     Start-Process $Exe -ArgumentList '--minimized'
     Start-Sleep $Settle
+    $main = Get-Tree | Where-Object { $_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -notmatch '--type=' } | Select-Object -First 1
+    if (-not $main) { throw "$($v.Key): the browser engine did not start" }
+    foreach ($f in ($flags -split ' ' | Where-Object { $_ })) { $name = ($f -split '=')[0]; if (-not $main.CommandLine.Contains($name)) { throw "$($v.Key): $name did not reach the browser engine" } }
     $a = Get-Sample; Start-Sleep 15; $b = Get-Sample
     $b.cpu = $b.cpu - $a.cpu
     if (-not $sum.Contains($v.Key)) { $sum[$v.Key] = @() }

@@ -207,7 +207,12 @@ fn build(app: &AppHandle, label: &str, s: &Spec) -> Result<WebviewWindow> {
 /// live behind the desktop icons. One page process serves every window, which
 /// saves 15 to 30 MB for each window after the first.
 pub fn browser_args<'a>(b: WebviewWindowBuilder<'a, tauri::Wry, AppHandle>) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
-    b.additional_browser_args("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required --process-per-site")
+    let mut args = String::from("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required --process-per-site");
+    // Only the copy built by the Bench workflow reads this. Releases never do.
+    if option_env!("TESSERA_BENCH").is_some() {
+        if let Ok(extra) = std::env::var("TESSERA_BENCH_ARGS") { args = format!("{args} {extra}"); }
+    }
+    b.additional_browser_args(&args)
 }
 
 #[cfg(windows)]

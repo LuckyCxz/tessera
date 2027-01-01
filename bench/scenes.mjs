@@ -18,10 +18,11 @@ const lines = []
 for (const name of await page.evaluate('names')) {
   const q = []
   for (const s of steps) { const r = await page.evaluate(([n, s]) => window.quality(n, s), [name, s]); q.push(r ? `${s}:${r.psnr}dB/${r.visible}%` : `${s}:no webgl`) }
-  const c = await page.evaluate(([n, s]) => window.cost(n, s), [name, 0.12])
-  lines.push(`${name} | ${q.join(' ')} | cost at 0.12: full ${c.full} ms, blended ${c.blended} ms (${Math.round((c.blended / c.full) * 100)}%)`)
+  const step = await page.evaluate(n => window.stepOf(n), name)
+  const c = await page.evaluate(([n, s]) => window.cost(n, s), [name, step])
+  lines.push(`${name} | ${q.join(' ')} | cost at ${step}: full ${c.full} ms, blended ${c.blended} ms (${Math.round((c.blended / c.full) * 100)}%)`)
   console.log(lines.at(-1))
-  const url = await page.evaluate(([n, s]) => window.picture(n, s), [name, 0.12])
+  const url = await page.evaluate(([n, s]) => window.picture(n, s), [name, step])
   writeFileSync(`out/${name}.jpg`, Buffer.from(url.split(',')[1], 'base64'))
 }
 console.log(`::notice title=scenes::${lines.join('%0A')}`)

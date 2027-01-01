@@ -10,25 +10,34 @@ concurrency:
   group: bench-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: cargo build --release --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol
+        env: { TESSERA_BENCH: '1' }
+      - uses: actions/upload-artifact@v4
+        with: { name: bench-app, path: src-tauri/target/release/tessera.exe, retention-days: 1 }
   memory:
+    needs: build
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        group: [a, b, c]
+        group: [parts, a, b, c]
     steps:
       - uses: actions/checkout@v4
-      - name: Install the published version
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download --pattern Tessera-Setup.exe --dir setup
-          Start-Process setup\Tessera-Setup.exe -ArgumentList '/S' -Wait
+      - uses: actions/download-artifact@v4
+        with: { name: bench-app, path: app }
       - name: Measure
         shell: pwsh
-        run: ./bench/memory.ps1 -Exe "$env:LOCALAPPDATA\Programs\Tessera\Tessera.exe" -Group ${{ matrix.group }}
+        run: ./bench/memory.ps1 -Exe "$pwd\app\tessera.exe" -Group ${{ matrix.group }} -Rounds 3
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'memory-${{ matrix.group }}', path: out, if-no-files-found: ignore }

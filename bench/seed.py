@@ -17,6 +17,10 @@ values = {
     ],
     "wallpaper": {"monitors": {"": {"source": {"type": "scene", "scene": "drift", "speed": 0.6, "colors": ["#0b0e1a", "#1c2547", "#9db2ff", "#f2b8a0"]}, "playlist": None}}},
 }
+# "nodock", "nowidgets" or "nowallpaper" leaves that part out, to see what it costs.
+mode = sys.argv[2] if len(sys.argv) > 2 else ""
+if mode.startswith("no"):
+    values["settings"]["modules"][{"nodock": "dock", "nowidgets": "widgets", "nowallpaper": "wallpaper"}[mode]] = False
 db = sqlite3.connect(sys.argv[1])
 for k, v in values.items():
     db.execute("INSERT INTO kv VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, json.dumps(v)))
