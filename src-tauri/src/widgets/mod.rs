@@ -13,7 +13,7 @@ pub enum WidgetKind { Clock, Calendar, Weather, Tasks, Reminders, Habits, Notes,
 impl WidgetKind {
     pub fn min_size(self) -> (f64, f64) {
         use WidgetKind::*;
-        match self { Clock | Text | Network | Countdown => (120.0, 60.0), Storage | System | Weather | Volume | WorldClock | Progress | Photo => (160.0, 90.0), Music => (220.0, 90.0), Focus => (180.0, 140.0), _ => (200.0, 140.0) }
+        match self { Clock | Text | Network | Countdown => (120.0, 60.0), Storage | System | Weather | Volume | WorldClock | Progress | Photo => (160.0, 90.0), Music => (220.0, 110.0), Focus => (180.0, 140.0), _ => (200.0, 140.0) }
     }
     pub fn default_size(self) -> (f64, f64) {
         use WidgetKind::*;
