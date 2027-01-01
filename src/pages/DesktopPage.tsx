@@ -108,7 +108,7 @@ const Line = ({ label, children }: { label: string; children: React.ReactNode })
 function OptionField({ o, value, set }: { o: Option; value: unknown; set: (v: unknown) => void }) {
   if (o.type === 'toggle') return <Line label={o.label}><Toggle label={o.label} on={!!value} onChange={set} /></Line>
   if (o.type === 'choice') return <Field label={o.label}><Select label={o.label} className="w-full" value={String(value)} onChange={set} options={o.choices.map(([v, l]) => ({ value: v, label: l }))} /></Field>
-  if (o.type === 'range') return <Field label={o.label}><Slider label={o.label} value={Number(value)} min={o.min} max={o.max} onChange={set} format={v => `${v} px`} /></Field>
+  if (o.type === 'range') return <Field label={o.label}><Slider label={o.label} value={Number(value)} min={o.min} max={o.max} onChange={set} format={v => `${v} ${o.unit ?? 'px'}`} /></Field>
   return <TextOption label={o.label} value={String(value)} set={set} />
 }
 function TextOption({ label, value, set }: { label: string; value: string; set: (v: string) => void }) {

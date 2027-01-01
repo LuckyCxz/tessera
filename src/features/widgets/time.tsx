@@ -8,7 +8,7 @@ import type { WidgetProps } from './registry'
 export const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /** Fits one line of text to its box, so a clock always fills its widget. */
-function Fit({ children, className, max = 400 }: { children: string; className?: string; max?: number }) {
+export function Fit({ children, className, max = 400 }: { children: string; className?: string; max?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, set] = useState(40)
   const len = children.length

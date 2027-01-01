@@ -114,7 +114,7 @@ pub(crate) fn start_modules(app: &AppHandle) {
     s.start(app, "updates", updates::run);
     macro_rules! module { ($on:expr, $name:literal, $f:path) => { if $on { s.start(app, $name, $f) } else { s.stop(app, $name) } }; }
     module!(c.modules.wallpaper, "wallpaper", wallpaper::run);
-    module!(c.modules.media || c.modules.overlay, "media", media::run);
+    module!(c.modules.media || c.modules.overlay || (c.modules.widgets && st.widgets.need_media()), "media", media::run);
     module!(c.modules.overlay && c.overlay.windows_notifications, "notifications", notifications::run);
     module!(c.modules.gaming || c.modules.wallpaper, "gaming", gaming::run);
     module!(c.modules.dock && c.dock.layer == "slide", "dock", dock::watch);
