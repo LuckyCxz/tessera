@@ -1,0 +1,35 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - run: cargo build --release --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol
+      - name: Installer
+        run: |
+          node scripts/notices.mjs
+          mkdir -p release/windows
+          cp src-tauri/target/release/tessera.exe release/windows/Tessera.exe
+          export PATH="$PATH:/c/Program Files (x86)/NSIS"
+          command -v makensis || choco install nsis -y --no-progress
+          MSYS2_ARG_CONV_EXCL='*' makensis -V2 "-DVERSION=0.0.0" scripts/installer.nsi
+      - run: cargo build --release --manifest-path tools/signer/Cargo.toml

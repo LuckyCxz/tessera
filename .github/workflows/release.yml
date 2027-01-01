@@ -1,6 +1,8 @@
 name: Release
-# Push a tag such as v0.3.1 to build, sign and publish that version.
+# Builds, signs and publishes the version in package.json. Start it with
+# "Run workflow" on the Actions page, or by pushing a matching tag.
 on:
+  workflow_dispatch:
   push:
     tags: ['v*.*.*']
 permissions:
@@ -15,14 +17,22 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      - name: Refuse other branches
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: echo "::error::Releases are made from main"; exit 1
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - name: Check versions, changelog and signing setup
         env:
+          GH_TOKEN: ${{ github.token }}
           PUBKEY: ${{ vars.TESSERA_UPDATE_PUBKEY }}
           HAS_KEY: ${{ secrets.TESSERA_SIGNING_KEY != '' }}
         run: |
-          node scripts/release-manifest.mjs "$GITHUB_REF_NAME" --check
+          V=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_TYPE" = tag ]; then V=${GITHUB_REF_NAME#v}; fi
+          node scripts/release-manifest.mjs "$V" --check
+          if gh release view "v$V" >/dev/null 2>&1; then echo "::error::Version $V is already released. Raise the version first."; exit 1; fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
           if [ -z "$PUBKEY" ]; then echo "::error::Add the repository variable TESSERA_UPDATE_PUBKEY"; exit 1; fi
           if [ "$HAS_KEY" != true ]; then echo "::error::Add the repository secret TESSERA_SIGNING_KEY"; exit 1; fi
       - run: npm ci
@@ -40,15 +50,15 @@ jobs:
           cp src-tauri/target/release/tessera.exe release/windows/Tessera.exe
           export PATH="$PATH:/c/Program Files (x86)/NSIS"
           command -v makensis || choco install nsis -y --no-progress
-          MSYS2_ARG_CONV_EXCL='*' makensis -V2 "-DVERSION=${GITHUB_REF_NAME#v}" scripts/installer.nsi
+          MSYS2_ARG_CONV_EXCL='*' makensis -V2 "-DVERSION=$VERSION" scripts/installer.nsi
       - run: cargo build --release --manifest-path tools/signer/Cargo.toml
       - name: Sign
         env:
           TESSERA_SIGNING_KEY: ${{ secrets.TESSERA_SIGNING_KEY }}
-        run: tools/signer/target/release/tessera-sign.exe sign release/Tessera-Setup.exe "${GITHUB_REF_NAME#v}"
+        run: tools/signer/target/release/tessera-sign.exe sign release/Tessera-Setup.exe "$VERSION"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          node scripts/release-manifest.mjs "$GITHUB_REF_NAME"
-          gh release create "$GITHUB_REF_NAME" release/Tessera-Setup.exe release/latest.json --title "Tessera ${GITHUB_REF_NAME#v}" --notes-file release/notes.md --verify-tag
+          node scripts/release-manifest.mjs "$VERSION"
+          gh release create "v$VERSION" release/Tessera-Setup.exe release/latest.json --title "Tessera $VERSION" --notes-file release/notes.md --target "$GITHUB_SHA"

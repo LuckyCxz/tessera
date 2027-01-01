@@ -24,9 +24,10 @@ Windows desktop customization app: Rust + Tauri 2 backend, React + TypeScript fr
 
 1. Set the same version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
 2. Add `## X.Y.Z (YYYY-MM-DD)` with `- ` lines to `CHANGELOG.md`. Users read these in the update prompt, so write them for users.
-3. Commit, then push a `vX.Y.Z` tag. `.github/workflows/release.yml` tests, builds, signs and publishes.
+3. Commit to `main` and wait for the Check workflow to pass.
+4. The owner opens Actions, Release, Run workflow. It tests, builds, signs and publishes.
 
-Publishing a tag offers the update to every installed copy, so ask the owner first. Never print, commit or ask for the private signing key. It exists only in the owner's backup and the `TESSERA_SIGNING_KEY` repository secret. Never change `TESSERA_UPDATE_PUBKEY`: installed copies would stop accepting updates.
+Publishing offers the update to every installed copy, so ask the owner first. Never print, commit or ask for the private signing key. It exists only in the owner's backup and the `TESSERA_SIGNING_KEY` repository secret. Never change `TESSERA_UPDATE_PUBKEY`: installed copies would stop accepting updates.
 
 ## Status
 
