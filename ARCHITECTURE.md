@@ -1,0 +1,51 @@
+# Architecture
+
+## Shape
+
+```
+React windows  ──typed commands──▶  commands/  ──▶  feature modules  ──▶  platform/win  ──▶  Windows
+     ▲                                                    │
+     └───────────────── events ◀──────────────────────────┘
+```
+
+- **Rust owns state.** The frontend never assumes a change worked; it shows what the backend returns or broadcasts.
+- **Types come from Rust.** Structs derive `ts_rs::TS`; `npm run types` writes `src/types/generated`. `src/types/commands.ts` and `events.ts` map names to those types.
+- **One bundle, many windows.** `?view=` picks the page: main, `surface` and `wallpaper` (one per monitor), `dock`, `media`, `overlay`, `palette`.
+
+## Backend modules
+
+| Module | Job |
+| --- | --- |
+| `desktop` | The only code that creates windows. Callers change state and call `sync`; one task compares the plan with reality. |
+| `widgets`, `dock`, `wallpaper`, `themes`, `productivity`, `creative`, `files` | Data, validation and rules. No window code. |
+| `gaming` | Fullscreen detection and the single "should wallpapers move?" decision. |
+| `services` | Supervisor: runs each module separately, catches panics, restarts with growing delays, reports state to Settings → About. `services/online.rs` is the only network code. |
+| `platform` | Every Windows call. `stub.rs` mirrors it for other systems and reports "not available". |
+| `security` | Path, media and archive validation. |
+| `storage`, `configuration` | SQLite with migrations; typed settings with defaults and clamping. |
+
+## Decisions worth knowing
+
+**One transparent window per monitor, not one per widget.** Each WebView costs tens of megabytes, so all widgets on a monitor share one. `SetWindowRgn` cuts that window to the widgets' rectangles, so clicks elsewhere reach the desktop without polling the cursor. While dragging, the window is temporarily whole.
+
+**Still wallpapers use Windows itself** (`IDesktopWallpaper`) and cost nothing when idle. Only scenes, GIFs and video get a render window.
+
+**Live wallpapers use an undocumented Explorer message** (`0x052C`) to draw behind the icons. Windows has no documented way. It is confined to `platform/win/window.rs`, handles both the classic and the Windows 11 24H2 layouts, and fails visibly in Settings → About.
+
+**Glass is sampled, not composited.** Windows cannot blur behind parts of a window, so widgets show an aligned, pre-blurred copy of the wallpaper. It is cheap, but other windows are never blurred through a widget, and the copy is a still of moving scenes.
+
+**System readings are pulled.** Nothing is sampled unless a visible widget or page asks; requests within 0.9 s share one sample.
+
+**Polling that remains:** fullscreen check every 2 s (two window queries); Windows notifications every 2 s, only when enabled, because Windows raises change events only for packaged apps; running-app dots every 3 s while the dock is visible.
+
+## Security
+
+- Imported media is identified by content, size-limited and pixel-limited. Dock icons are re-encoded.
+- A theme is a zip containing `theme.json` and files in `assets/`. Any other name rejects the whole archive. Themes are data: no field is executed, and app shortcuts are stripped on both export and import.
+- Network and device paths are refused, since opening one can leak Windows credentials.
+- API keys are encrypted with DPAPI and never returned to a window. Backups exclude keys, clipboard history and the file index.
+- Desktop windows have a reduced Tauri capability set, and the CSP blocks remote content.
+
+## Adding a marketplace later
+
+Themes already have a validated archive format and a single entry point, `themes::import`. A marketplace needs a listing service and a download step that hands the file to it. Nothing in the app pretends this exists today.

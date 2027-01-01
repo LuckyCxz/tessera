@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -34,15 +34,18 @@ beforeEach(() => {
       case 'wallpaper_resolve': return { type: 'none' }
       case 'widget_add': { const w = { id: 'w1', kind: a.kind, monitor: '', x: 40, y: 40, w: 320, h: 150, z: 1, locked: false, opacity: 1, refresh: 1, config: {} } as Widget; useApp.setState({ widgets: [w] }); return w }
       case 'settings_update': { const s = structuredClone(useApp.getState().settings) as never as Record<string, object>; for (const [k, v] of Object.entries(a.patch as object)) s[k] = { ...s[k], ...v }; return s }
+      case 'projects_list': return []
       case 'clips_list': case 'reminders_list': return []
       case 'index_status': return { running: false, files: 0, finished: null, skipped: 0 }
       default: return null
     }
   })
+  Object.assign(window, { __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener() {} } })
   useNav.setState({ page: 'desktop', sub: '' })
   useApp.setState({ ready: true, settings, theme: builtin[0] as unknown as Theme, widgets: [], toasts: [], monitors: [{ id: 'A', number: 1, x: 0, y: 0, width: 1920, height: 1080, scale: 1, primary: true, work: { x: 0, y: 0, width: 1920, height: 1040 } }] })
 })
-afterEach(() => { cleanup(); clearMocks() })
+// Listeners detach asynchronously, so let that finish before the mocks go away.
+afterEach(async () => { cleanup(); await new Promise(r => setTimeout(r, 20)); clearMocks() })
 const open = async () => { const { default: App } = await import('@/app/App'); render(<App />); return userEvent.setup() }
 
 it('adds a widget from the gallery and opens its settings', async () => {
@@ -89,4 +92,22 @@ it('a page that crashes does not take the app with it', async () => {
   act(() => useNav.getState().go('settings:general'))
   expect(await screen.findByRole('switch', { name: 'File search' })).toBeTruthy()
   vi.restoreAllMocks()
+})
+
+it('keeps a shape even when the mouse is released at once', async () => {
+  Object.assign(Element.prototype, { setPointerCapture() {} })
+  const u = await open()
+  await u.click(screen.getByRole('button', { name: 'Canvas' }))
+  await u.click(await screen.findByRole('button', { name: 'New canvas' }, { timeout: 4000 }))
+  await u.click(await screen.findByRole('button', { name: 'Rectangle (R)' }))
+  const svg = document.querySelector('svg.touch-none')!
+  act(() => { // one batch: no render between move and release
+    fireEvent.pointerDown(svg, { button: 0, pointerId: 1, clientX: 10, clientY: 10 })
+    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 90, clientY: 60 })
+    fireEvent.pointerUp(svg, { pointerId: 1 })
+  })
+  expect(await screen.findByRole('heading', { name: 'Rectangle' })).toBeTruthy()
+  expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(false)
+  await u.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(document.querySelectorAll('[data-id]')).toHaveLength(0)
 })

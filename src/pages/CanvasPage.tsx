@@ -64,7 +64,10 @@ function Editor({ project, onBack }: { project: Project; onBack: () => void }) {
   const theme = useApp(s => s.theme)
   const [meta, setMeta] = useState(project)
   const [h, setH] = useState<History<Element[]>>({ past: [], now: project.elements, next: [] })
-  const [live, setLive] = useState<Element[] | null>(null)
+  const [live, paintLive] = useState<Element[] | null>(null)
+  // The ref is what pointer-up reads: a quick release can arrive before React re-renders.
+  const draft = useRef<Element[] | null>(null)
+  const setLive = (v: Element[] | null) => { draft.current = v; paintLive(v) }
   const [tool, setTool] = useState<Tool>('select')
   const [sel, setSel] = useState('')
   const [stroke, setStroke] = useState(theme.light ? theme.colors.text : theme.colors.base)
@@ -144,7 +147,16 @@ function Editor({ project, onBack }: { project: Project; onBack: () => void }) {
       if (o.type === 'text') w = o.w
     }
   }
-  const up = () => { const a = act.current; act.current = null; if (a && live) { if (a.kind === 'draw' || a.kind === 'shape') { const n = live.at(-1)!; if (n.w + n.h > 4 || a.kind === 'draw') { commit(live); if (a.kind === 'shape') { setSel(n.id); setTool('select') } } else setLive(null) } else commit(live) } }
+  const up = () => {
+    const a = act.current, d = draft.current
+    act.current = null
+    if (!a || !d) return
+    if (a.kind !== 'draw' && a.kind !== 'shape') return commit(d)
+    const n = d.at(-1)!
+    if (a.kind === 'shape' && n.w + n.h <= 4) return setLive(null)
+    commit(d)
+    if (a.kind === 'shape') { setSel(n.id); setTool('select') }
+  }
 
   const save = async (ext: 'png' | 'jpg' | 'svg') => { const path = await pickSave(`${p.name}.${ext}`, { name: ext.toUpperCase(), extensions: [ext] }); if (!path) return; try { await call('creative_export', { path, data: ext === 'svg' ? await toSvg(p) : await toPng(p, ext === 'png' ? 'image/png' : 'image/jpeg') }); toast('Exported') } catch (x) { toast(errorText(x), true) } }
   const pickColors = (file: string) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!; x.drawImage(i, 0, 0, 64, 64); setMeta({ ...meta, palette: [...new Set([...extract(x.getImageData(0, 0, 64, 64).data), ...meta.palette])].slice(0, 18) }) }; toData(file).then(d => { i.src = d }) }
@@ -153,8 +165,8 @@ function Editor({ project, onBack }: { project: Project; onBack: () => void }) {
     <Page flush title={meta.name} actions={<>
       <Button onClick={() => { flush(); onBack() }}>Done</Button>
       <IconButton label="Undo" disabled={!h.past.length} onClick={() => setH(undo)}><Undo2 /></IconButton><IconButton label="Redo" disabled={!h.next.length} onClick={() => setH(redo)}><Redo2 /></IconButton>
-      <Button icon={<LayoutGrid />} disabled={!els.some(x => x.type === 'image')} onClick={() => { const r = arrange(h.now, p.width); commit(r.els); if (r.height > p.height) setMeta({ ...meta, height: Math.min(10000, Math.ceil(r.height)) }) }}>Arrange images</Button>
-      <Button icon={<Images />} onClick={() => setShelf(true)}>Collections</Button><Button icon={<Upload />} onClick={async () => { const f = await pickFiles(IMAGES); if (f.length) bring(f.map(path => call('asset_import', { path }))) }}>Add images</Button>
+      <IconButton label="Arrange images" disabled={!els.some(x => x.type === 'image')} onClick={() => { const r = arrange(h.now, p.width); commit(r.els); if (r.height > p.height) setMeta({ ...meta, height: Math.min(10000, Math.ceil(r.height)) }) }}><LayoutGrid /></IconButton>
+      <IconButton label="Collections" onClick={() => setShelf(true)}><Images /></IconButton><Button icon={<Upload />} onClick={async () => { const f = await pickFiles(IMAGES); if (f.length) bring(f.map(path => call('asset_import', { path }))) }}>Add images</Button>
       <Button kind="primary" icon={<Download />} onClick={() => save('png')}>Export PNG</Button></>}
       panel={e ? <Props e={e} change={q => change(e.id, q)} palette={meta.palette} onColors={e.type === 'image' ? () => pickColors(e.file) : undefined} onDup={() => dup(e)} onOrder={front => { const r = h.now.filter(x => x.id !== e.id); commit(front ? [...r, e] : [e, ...r]) }} onDelete={() => { commit(h.now.filter(x => x.id !== e.id)); setSel('') }} /> : <div>
         <h2 className="mb-2 text-lg font-semibold">Canvas</h2><LazyInput aria-label="Name" value={meta.name} onCommit={name => name.trim() && setMeta({ ...meta, name: name.trim() })} />
