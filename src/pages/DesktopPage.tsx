@@ -2,6 +2,7 @@ import { ArrowDownToLine, ArrowUpToLine, Lock, LockOpen, Plus, Save, Trash2 } fr
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button, Empty, IconButton, Input, Modal, Segmented, Select, Slider, Toggle, useConfirm, useNamePrompt } from '@/components/ui'
 import { Page } from '@/layouts/Page'
+import { useFocused } from '@/hooks/useLive'
 import { call } from '@/services/ipc'
 import { attempt, patch, toast, useApp } from '@/stores/app'
 import { useNav } from '@/stores/nav'
@@ -67,6 +68,7 @@ export function DesktopPage() {
 
 function Stage({ mon, sel, onSelect, onAdd }: { mon: MonitorInfo; sel: string; onSelect: (id: string) => void; onAdd: () => void }) {
   const { widgets, monitors, settings, playback } = useApp()
+  const focused = useFocused()
   const host = useRef<HTMLDivElement>(null)
   const [room, setRoom] = useState({ w: 700, h: 480 })
   useLayoutEffect(() => { const ro = new ResizeObserver(([e]) => setRoom({ w: e.contentRect.width, h: e.contentRect.height })); ro.observe(host.current!); return () => ro.disconnect() }, [])
@@ -80,7 +82,7 @@ function Stage({ mon, sel, onSelect, onAdd }: { mon: MonitorInfo; sel: string; o
     <div ref={host} className="grid h-full place-items-center" onPointerDown={() => onSelect('')}>
       <div className="relative rounded-[14px] bg-black p-[6px] shadow-float" style={{ width: W * scale + 12, height: H * scale + 12 }}>
         <div className="relative size-full overflow-hidden rounded-[9px] bg-canvas">
-          {r.type === 'scene' && <SceneCanvas {...r} fps={20} speed={settings.appearance.reduce_motion ? 0 : r.speed} paused={playback.paused} />}
+          {r.type === 'scene' && <SceneCanvas {...r} fps={20} speed={settings.appearance.reduce_motion ? 0 : r.speed} paused={playback.paused || !focused} />}
           {r.type === 'media' && (r.kind === 'video' ? <video src={fileUrl(r.path)} muted autoPlay loop className="absolute size-full object-cover" /> : <img src={fileUrl(r.path)} alt="" className="absolute size-full object-cover" />)}
           {r.type === 'none' && <p className="absolute inset-x-0 bottom-3 text-center text-xs text-muted">Your own Windows wallpaper shows here</p>}
           <div className="absolute top-0 left-0 origin-top-left" style={{ width: W, height: H, transform: `scale(${scale})`, opacity: settings.modules.widgets ? 1 : 0.35 }} {...drag.handlers}>

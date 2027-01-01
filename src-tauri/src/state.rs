@@ -36,6 +36,10 @@ pub struct AppState {
     pub dock_low: AtomicBool,
     pub taskbar_peek: Mutex<Option<std::time::Instant>>,
     pub window_errors: Mutex<HashMap<String, String>>,
+    /// Monitors whose wallpaper is behind a maximised window
+    pub wallpaper_hidden: Mutex<Vec<String>>,
+    /// Why the search shortcut does not work, when it does not
+    pub hotkey_error: Mutex<Option<String>>,
     pub desktop_dirty: Notify,
     pub wallpaper_changed: Notify,
     pub reminders_changed: Notify,
@@ -55,7 +59,7 @@ impl AppState {
             dirs: Dirs(dir.into()), config: Config::load(&store), widgets: Widgets::load(&store), dock: Dock::load(&store), wallpapers: Wallpapers::load(&store),
             store, sampler: Default::default(), supervisor: Default::default(), monitors: Default::default(), media: Default::default(), gaming: Default::default(),
             playback: Default::default(), user_paused: Default::default(), update: Default::default(), update_check: Notify::new(), index: Default::default(), index_stop: Default::default(), weather: Default::default(),
-            lyrics: Default::default(), placed: Default::default(), window_errors: Default::default(), dock_bar: Default::default(), dock_covered: Default::default(), dock_low: Default::default(), taskbar_peek: Default::default(), desktop_dirty: Notify::new(), wallpaper_changed: Notify::new(),
+            lyrics: Default::default(), placed: Default::default(), window_errors: Default::default(), dock_bar: Default::default(), dock_covered: Default::default(), dock_low: Default::default(), taskbar_peek: Default::default(), hotkey_error: Default::default(), wallpaper_hidden: Default::default(), desktop_dirty: Notify::new(), wallpaper_changed: Notify::new(),
             reminders_changed: Notify::new(), reindex: Notify::new(),
         }
     }

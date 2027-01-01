@@ -2,7 +2,7 @@
 //!
 //! Still images are handed to Windows itself, which costs nothing while idle.
 //! Only animated sources get a render window behind the desktop icons.
-use crate::{error::{Error, Result}, events, platform, security::{self, MediaType}, storage::{Entity, Storage}, AppState};
+use crate::{desktop::MonitorInfo, error::{Error, Result}, events, platform::{self, Rect}, security::{self, MediaType}, storage::{Entity, Storage}, AppState};
 use chrono::{DateTime, Datelike, Local, NaiveTime};
 use serde::{Deserialize, Serialize};
 use std::{collections::{BTreeMap, HashMap}, path::{Path, PathBuf}, sync::Mutex};
@@ -199,6 +199,23 @@ pub fn restore_original(st: &AppState) -> Result<bool> {
     Ok(true)
 }
 
+/// Is this monitor's wallpaper behind a maximised window? The margin allows for
+/// the strip Windows leaves free for a hidden taskbar.
+pub fn behind(m: &MonitorInfo, windows: &[Rect]) -> bool {
+    const SLACK: i32 = 8;
+    let a = m.work;
+    windows.iter().any(|w| w.x <= a.x + SLACK && w.y <= a.y + SLACK && w.x + w.w >= a.x + a.width as i32 - SLACK && w.y + w.h >= a.y + a.height as i32 - SLACK)
+}
+
+/// Tells render windows when nobody can see them, so they stop drawing.
+pub fn check_hidden(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let windows = if st.config.get().modules.wallpaper { platform::window::maximized() } else { vec![] };
+    let now: Vec<String> = st.monitors().iter().filter(|m| behind(m, &windows)).map(|m| m.id.clone()).collect();
+    let changed = { let mut h = st.wallpaper_hidden.lock().unwrap_or_else(|p| p.into_inner()); let c = *h != now; *h = now.clone(); c };
+    if changed { events::emit(app, events::WALLPAPER_HIDDEN, now); }
+}
+
 /// Did this schedule's moment fall inside (from, to]?
 pub fn due(s: &Schedule, from: DateTime<Local>, to: DateTime<Local>) -> bool {
     let Ok(t) = NaiveTime::parse_from_str(&s.time, "%H:%M") else { return false };
@@ -285,6 +302,16 @@ mod tests {
         assert!(!due(&s, t(4, 7, 59), t(4, 8, 0)));
         s.time = "99:99".into();
         assert!(!due(&s, t(4, 7, 59), t(4, 8, 0)));
+    }
+
+    #[test]
+    fn wallpapers_rest_only_behind_maximised_windows() {
+        let m = |x: i32| MonitorInfo { id: format!("{x}"), number: 1, x, y: 0, width: 1920.0, height: 1080.0, scale: 1.0, primary: x == 0, work: crate::desktop::WorkArea { x, y: 0, width: 1920.0, height: 1040.0 } };
+        let max = Rect { x: -8, y: -8, w: 1936, h: 1056 };
+        assert!(behind(&m(0), &[max]));
+        assert!(!behind(&m(1920), &[max]), "the other display is still visible");
+        assert!(!behind(&m(0), &[Rect { x: 0, y: 0, w: 960, h: 1040 }]), "half the screen");
+        assert!(!behind(&m(0), &[]));
     }
 
     #[test]

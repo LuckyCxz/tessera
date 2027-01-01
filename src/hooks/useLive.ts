@@ -18,6 +18,17 @@ export function useNow(seconds = 1) {
   return now
 }
 
+/** Whether this window is the one being used. */
+export function useFocused() {
+  const [on, set] = useState(() => document.hasFocus())
+  useEffect(() => {
+    const f = () => set(document.hasFocus())
+    addEventListener('focus', f); addEventListener('blur', f)
+    return () => { removeEventListener('focus', f); removeEventListener('blur', f) }
+  }, [])
+  return on
+}
+
 /** Loads a value, refreshes it on an interval (0 = never) and keeps the last error. */
 export function usePoll<T>(load: () => Promise<T>, seconds: number, deps: unknown[] = []) {
   const [data, set] = useState<T>()

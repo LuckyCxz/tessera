@@ -13,10 +13,12 @@ pub fn settings_get(st: State) -> Settings { st.config.get() }
 /// patch is rolled back, so settings never claim something that is not true.
 pub fn apply(app: &AppHandle, patch: Value) -> Result<Settings> {
     let st = app.state::<AppState>();
+    // Choosing the same shortcut again means "try it once more".
+    let retry = patch == json!({"general": {"launcher_hotkey": st.config.get().general.launcher_hotkey}});
     let (old, new) = st.config.patch(&st.store, patch)?;
     let side = (|| -> Result<()> {
         if old.startup != new.startup && (old.startup.launch_at_login || new.startup.launch_at_login) { platform::startup::set(new.startup.launch_at_login, new.startup.start_minimized)?; }
-        if old.general.launcher_hotkey != new.general.launcher_hotkey { crate::register_hotkey(app, &new.general.launcher_hotkey)?; }
+        if retry || old.general.launcher_hotkey != new.general.launcher_hotkey { crate::register_hotkey(app, &new.general.launcher_hotkey)?; }
         Ok(())
     })();
     if let Err(e) = side {
@@ -140,5 +142,8 @@ pub async fn update_check(app: AppHandle) -> Result<crate::updates::UpdateState>
 pub async fn update_install(app: AppHandle) -> Result<()> { blocking(move || crate::updates::install(&app)).await }
 #[tauri::command]
 pub fn update_dismiss(app: AppHandle) { crate::updates::dismiss(&app) }
+/// Why the search shortcut does not work, or null when it does.
+#[tauri::command]
+pub fn hotkey_error(st: State) -> Option<String> { st.hotkey_error.lock().unwrap_or_else(|p| p.into_inner()).clone() }
 #[tauri::command]
 pub fn app_quit(app: AppHandle) { app.exit(0) }

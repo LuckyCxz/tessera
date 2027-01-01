@@ -67,6 +67,8 @@ pub fn wallpaper_assign(app: AppHandle, st: State, monitor: String, assignment: 
 #[tauri::command]
 pub fn wallpaper_resolve(st: State, monitor: String) -> Resolved { wallpaper::resolve(&st, &monitor) }
 #[tauri::command]
+pub fn wallpaper_hidden(st: State) -> Vec<String> { st.wallpaper_hidden.lock().unwrap_or_else(|p| p.into_inner()).clone() }
+#[tauri::command]
 pub fn playback_get(st: State) -> Playback { st.playback.lock().unwrap_or_else(|p| p.into_inner()).clone() }
 #[tauri::command]
 pub fn playback_toggle(app: AppHandle, st: State, paused: bool) -> Playback {

@@ -22,9 +22,10 @@ const settings = {
 let calls: [string, Record<string, unknown>][]
 let tasks: Task[]
 let refuse = ''
+let taken: string | null
 let update: UpdateState
 beforeEach(() => {
-  calls = []; tasks = []; refuse = ''; update = { configured: true, checking: false, version: null, changes: [], progress: null, error: null, checked: null, ask: false, just_updated: false }
+  calls = []; tasks = []; refuse = ''; taken = null; update = { configured: true, checking: false, version: null, changes: [], progress: null, error: null, checked: null, ask: false, just_updated: false }
   mockWindows('main')
   mockIPC((cmd, args) => {
     const a = args as Record<string, never>
@@ -43,6 +44,7 @@ beforeEach(() => {
       case 'volume_get': return { level: 40, muted: false, device: 'Speakers' }
       case 'countdown_save': return { ...(a.item as object), id: 'c1' }
       case 'update_get': return update
+      case 'hotkey_error': return taken
       case 'index_status': return { running: false, files: 0, finished: null, skipped: 0 }
       default: return null
     }
@@ -117,6 +119,19 @@ it('a refused setting shows why and stays off', async () => {
   await u.click(files)
   expect(await screen.findByText('Windows said no')).toBeTruthy()
   expect(files.getAttribute('aria-checked')).toBe('false')
+})
+
+it('says when another app has the search shortcut, and tries again on request', async () => {
+  taken = 'Ctrl+Alt+Space can\'t be used. Another app may already have it.'
+  const u = await open()
+  expect(await screen.findByText(/Choose another search shortcut/)).toBeTruthy()
+  act(() => useNav.getState().go('settings:general'))
+  expect(await screen.findByText(taken, {}, { timeout: 4000 })).toBeTruthy()
+  taken = null
+  await u.click(screen.getByRole('button', { name: 'Ctrl+Alt+Space' }))
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Press a shortcut' }), { key: ' ', code: 'Space', ctrlKey: true, shiftKey: true })
+  expect(await screen.findByText(/Opens search from anywhere/)).toBeTruthy()
+  expect(calls.find(c => c[0] === 'settings_update')![1]).toEqual({ patch: { general: { launcher_hotkey: 'Ctrl+Shift+Space' } } })
 })
 
 it('clipboard history asks before collecting anything', async () => {

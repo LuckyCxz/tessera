@@ -28,6 +28,8 @@ React windows  ──typed commands──▶  commands/  ──▶  feature modu
 
 **One transparent window per monitor, not one per widget.** Each WebView costs tens of megabytes, so all widgets on a monitor share one. `SetWindowRgn` cuts that window to the widgets' rectangles, so clicks elsewhere reach the desktop without polling the cursor. While dragging, the window is temporarily whole.
 
+**All windows share one page process** (`--process-per-site`). Measured on the owner's PC 30 seconds after starting 0.3.1, private memory fell from 269 to 237 MB with the main window closed and from 362 to 306 MB with it open. The cost: a page that hangs or crashes its process affects every window, so heavy work belongs in Rust or on the GPU.
+
 **Still wallpapers use Windows itself** (`IDesktopWallpaper`) and cost nothing when idle. Only scenes, GIFs and video get a render window.
 
 **Live wallpapers use an undocumented Explorer message** (`0x052C`) to draw behind the icons. Windows has no documented way. It is confined to `platform/win/window.rs`, handles both the classic and the Windows 11 24H2 layouts, and fails visibly in Settings → About.
@@ -38,7 +40,7 @@ React windows  ──typed commands──▶  commands/  ──▶  feature modu
 
 **System readings are pulled.** Nothing is sampled unless a visible widget or page asks; requests within 0.9 s share one sample.
 
-**Polling that remains:** fullscreen check every 2 s (two window queries); Windows notifications every 2 s, only when enabled, because Windows raises change events only for packaged apps; open apps every 1.5 s while the dock is on; window overlap every 0.4 s for docks that slide away; the taskbar check every 0.5 s while it is replaced.
+**Polling that remains:** fullscreen and covered-wallpaper check every 2 s (three window queries); Windows notifications every 2 s, only when enabled, because Windows raises change events only for packaged apps; open apps every 1.5 s while the dock is on; window overlap every 0.4 s for docks that slide away; the taskbar check every 0.5 s while it is replaced.
 
 **Dock pins are matched to windows in steps:** the exact app id, then the program the app's Start entry launches, including versioned folders (Discord) and helper programs (Steam). Packaged apps take their id from the process, because their windows do not declare one. `desktop::app_windows` is the list to use: it leaves out Tessera's own dock, widgets and overlays.
 
