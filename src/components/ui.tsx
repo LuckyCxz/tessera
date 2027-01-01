@@ -128,7 +128,7 @@ export function Modal({ open, onClose, title, children, width = 480, footer, clo
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }} onPointerDown={e => e.target === e.currentTarget && onClose()}>
-          <motion.div ref={ref} role="dialog" aria-modal aria-label={title} tabIndex={-1} style={{ width }} className="flex max-h-full max-w-full flex-col rounded-panel bg-panel shadow-float outline-none" initial={{ scale: 0.97, y: 8 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.98 }} transition={spring}>
+          <motion.div ref={ref} role="dialog" aria-modal aria-label={title} tabIndex={-1} style={{ width }} className="flex max-h-[calc(100vh-4rem)] max-w-full flex-col rounded-panel bg-panel shadow-float outline-none" initial={{ scale: 0.97, y: 8 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.98 }} transition={spring}>
             <div className="flex items-center justify-between py-3 pr-3 pl-5"><h2 className="display text-xl font-semibold">{title}</h2>{closable && <IconButton label="Close" onClick={onClose}><X /></IconButton>}</div>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>
             {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
