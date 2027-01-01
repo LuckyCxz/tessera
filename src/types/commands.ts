@@ -18,6 +18,11 @@ export interface Commands {
   open_data_folder: Cmd<void, null>
   restore_windows_wallpaper: Cmd<void, boolean>
   uninstall_cleanup: Cmd<void, null>
+  update_get: Cmd<void, T.UpdateState>
+  update_check: Cmd<void, T.UpdateState>
+  update_install: Cmd<void, null>
+  update_dismiss: Cmd<void, null>
+  app_quit: Cmd<void, null>
   open_main: Cmd<{ page: string | null }, null>
 
   monitors_get: Cmd<void, T.MonitorInfo[]>

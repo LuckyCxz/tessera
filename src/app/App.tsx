@@ -7,6 +7,8 @@ import { call, useEvent } from '@/services/ipc'
 import { useApp } from '@/stores/app'
 import { useNav, type PageId } from '@/stores/nav'
 import { Boundary } from './Boundary'
+import { Terms, TERMS_VERSION } from './Terms'
+import { UpdatePrompt } from './UpdatePrompt'
 import { Welcome } from './Welcome'
 import { DesktopPage } from '@/pages/DesktopPage'
 
@@ -24,6 +26,7 @@ const nav: [PageId, string, LucideIcon][][] = [
 export default function App() {
   const { page, sub, go } = useNav()
   const onboarded = useApp(s => s.settings.onboarded)
+  const accepted = useApp(s => s.settings.terms_accepted >= TERMS_VERSION)
   useEvent('navigate', go)
   const View = pages[page]
   const item = ([id, label, Icon]: [PageId, string, LucideIcon]) => (
@@ -46,7 +49,7 @@ export default function App() {
         </main>
       </div>
       <Toasts />
-      {!onboarded && <Welcome />}
+      {!accepted ? <Terms /> : !onboarded ? <Welcome /> : <UpdatePrompt />}
     </div>
   )
 }

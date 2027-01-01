@@ -23,6 +23,8 @@ pub struct AppState {
     pub gaming: Mutex<GamingState>,
     pub playback: Mutex<Playback>,
     pub user_paused: Mutex<bool>,
+    pub update: Mutex<crate::updates::UpdateState>,
+    pub update_check: Notify,
     pub index: Mutex<IndexStatus>,
     pub index_stop: AtomicBool,
     pub weather: Mutex<Option<(String, WeatherNow)>>,
@@ -52,7 +54,7 @@ impl AppState {
         Self {
             dirs: Dirs(dir.into()), config: Config::load(&store), widgets: Widgets::load(&store), dock: Dock::load(&store), wallpapers: Wallpapers::load(&store),
             store, sampler: Default::default(), supervisor: Default::default(), monitors: Default::default(), media: Default::default(), gaming: Default::default(),
-            playback: Default::default(), user_paused: Default::default(), index: Default::default(), index_stop: Default::default(), weather: Default::default(),
+            playback: Default::default(), user_paused: Default::default(), update: Default::default(), update_check: Notify::new(), index: Default::default(), index_stop: Default::default(), weather: Default::default(),
             lyrics: Default::default(), placed: Default::default(), window_errors: Default::default(), dock_bar: Default::default(), dock_covered: Default::default(), dock_low: Default::default(), taskbar_peek: Default::default(), desktop_dirty: Notify::new(), wallpaper_changed: Notify::new(),
             reminders_changed: Notify::new(), reindex: Notify::new(),
         }

@@ -48,6 +48,19 @@ React windows  ──typed commands──▶  commands/  ──▶  feature modu
 - API keys are encrypted with DPAPI and never returned to a window. Backups exclude keys, clipboard history and the file index.
 - Desktop windows have a reduced Tauri capability set, and the CSP blocks remote content.
 
+## Updates and releases
+
+`updates/` reads `latest.json` from the newest GitHub release, shows every changelog entry since the installed version, and waits for a click. The installer address is built from fixed parts, and the file runs only if its signature matches the public key compiled into the app **and** names the exact version offered, which blocks replaying an old installer. The installer then waits for Tessera to close, replaces it in the same folder and restarts it.
+
+`.github/workflows/release.yml` runs on a `v*` tag: tests, build, sign, publish. It needs two repository settings made with `tools/signer`:
+
+- secret `TESSERA_SIGNING_KEY`: contents of the PRIVATE key file
+- variable `TESSERA_UPDATE_PUBKEY`: contents of the public key file
+
+The private key must be backed up outside GitHub. Without it, installed copies can never accept another update.
+
+To release: update the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, add a changelog entry, then push a matching tag.
+
 ## Adding a marketplace later
 
 Themes already have a validated archive format and a single entry point, `themes::import`. A marketplace needs a listing service and a download step that hands the file to it. Nothing in the app pretends this exists today.

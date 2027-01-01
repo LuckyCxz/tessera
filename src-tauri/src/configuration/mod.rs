@@ -18,6 +18,8 @@ macro_rules! settings {
 settings! {
     Settings {
         onboarded: bool = false,
+        terms_accepted: u32 = 0,
+        updates: Updates = Default::default(),
         active_theme: String = "midnight".into(),
         general: General = Default::default(),
         appearance: Appearance = Default::default(),
@@ -37,6 +39,7 @@ settings! {
         weather: Weather = Default::default(),
     }
     General { launcher_hotkey: String = "Ctrl+Alt+Space".into(), close_to_tray: bool = true, clock_24h: bool = true, week_starts_monday: bool = true }
+    Updates { auto_check: bool = true, skipped: String = String::new() }
     Appearance { mode: String = "dark".into(), reduce_motion: bool = false, scale: f64 = 1.0 }
     Modules {
         widgets: bool = true, wallpaper: bool = true, dock: bool = false, media: bool = false,

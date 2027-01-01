@@ -1,5 +1,6 @@
-//! The only code that talks to the internet. Each feature is off until the
-//! user turns it on, and sends nothing but what its request needs.
+//! The only code that talks to the internet. Weather and lyrics are off until
+//! the user turns them on; the update check can be turned off. Nothing is sent
+//! beyond what each request needs.
 use crate::{configuration::Weather as WeatherCfg, error::{Error, Result}};
 use serde::Serialize;
 use serde_json::Value;
@@ -18,12 +19,22 @@ pub struct Place { pub name: String, pub region: String, pub lat: f64, pub lon: 
 #[derive(Clone, Debug, Serialize, TS)] #[ts(export)]
 pub struct LyricLine { /** null when the lyrics are not timed */ #[ts(type = "number | null")] pub ms: Option<i64>, pub text: String }
 
-fn get(url: &str, query: &[(&str, String)]) -> Result<Value> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(12)))
+fn agent(seconds: u64) -> ureq::Agent {
+    ureq::Agent::config_builder().https_only(true)
+        .timeout_global(Some(Duration::from_secs(seconds)))
         .tls_config(ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::NativeTls).build())
-        .user_agent(concat!("Tessera/", env!("CARGO_PKG_VERSION"))).build().into();
-    let mut r = agent.get(url);
+        .user_agent(concat!("Tessera/", env!("CARGO_PKG_VERSION"))).build().into()
+}
+
+/// (size, reader). The size is 0 when the server does not say.
+pub(crate) fn download(url: &str) -> Result<(u64, impl std::io::Read)> {
+    let r = agent(600).get(url).call().map_err(|_| Error::msg("The update could not be downloaded. Check your connection."))?;
+    let body = r.into_body();
+    Ok((body.content_length().unwrap_or(0), body.into_reader()))
+}
+
+pub(crate) fn get(url: &str, query: &[(&str, String)]) -> Result<Value> {
+    let mut r = agent(12).get(url);
     for (k, v) in query { r = r.query(*k, v); }
     match r.call() {
         Ok(mut r) => r.body_mut().with_config().limit(2_000_000).read_json().map_err(|_| Error::msg("The service sent an unreadable answer")),

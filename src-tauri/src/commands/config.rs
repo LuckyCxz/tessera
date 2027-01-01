@@ -26,6 +26,8 @@ pub fn apply(app: &AppHandle, patch: Value) -> Result<Settings> {
     }
     if old.modules != new.modules || old.taskbar != new.taskbar || old.dock.layer != new.dock.layer || old.overlay.windows_notifications != new.overlay.windows_notifications { crate::start_modules(app); }
     if old.modules.wallpaper && !new.modules.wallpaper { if let Err(e) = wallpaper::restore_original(&st) { log::warn!("restore wallpaper: {e}"); } }
+    // First acceptance of the terms is also the first moment a check may run.
+    if old.terms_accepted == 0 && new.terms_accepted > 0 { st.update_check.notify_one(); }
     if old.files != new.files { st.reindex.notify_one(); }
     if old.weather != new.weather { *st.weather.lock().unwrap_or_else(|p| p.into_inner()) = None; }
     gaming::refresh(app);
@@ -39,7 +41,7 @@ pub async fn settings_update(app: AppHandle, patch: Value) -> Result<Settings> {
 
 #[tauri::command]
 pub async fn settings_reset(app: AppHandle) -> Result<Settings> {
-    blocking(move || { let mut d = Settings::default(); d.onboarded = true; d.active_theme = app.state::<AppState>().config.get().active_theme; apply(&app, serde_json::to_value(d)?) }).await
+    blocking(move || { let mut d = Settings::default(); d.onboarded = true; d.terms_accepted = app.state::<AppState>().config.get().terms_accepted; d.active_theme = app.state::<AppState>().config.get().active_theme; apply(&app, serde_json::to_value(d)?) }).await
 }
 
 fn absolute(p: &str) -> Result<PathBuf> {
@@ -129,3 +131,14 @@ pub async fn uninstall_cleanup(app: AppHandle) -> Result<()> {
         Ok(())
     }).await
 }
+
+#[tauri::command]
+pub fn update_get(st: State) -> crate::updates::UpdateState { st.update.lock().unwrap_or_else(|p| p.into_inner()).clone() }
+#[tauri::command]
+pub async fn update_check(app: AppHandle) -> Result<crate::updates::UpdateState> { blocking(move || crate::updates::check(&app, false)).await }
+#[tauri::command]
+pub async fn update_install(app: AppHandle) -> Result<()> { blocking(move || crate::updates::install(&app)).await }
+#[tauri::command]
+pub fn update_dismiss(app: AppHandle) { crate::updates::dismiss(&app) }
+#[tauri::command]
+pub fn app_quit(app: AppHandle) { app.exit(0) }

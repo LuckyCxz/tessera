@@ -1,3 +1,7 @@
+// @ts-expect-error plain script without types
+import { changelog } from '../../scripts/release-manifest.mjs'
+// @ts-expect-error node is only available to tests
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { snapMove, snapResize } from '@/features/widgets/geometry'
 import { widgetsOn } from '@/features/widgets/SurfaceView'
@@ -63,6 +67,14 @@ describe('search and planner', () => {
     expect(streak(['2026-12-29'], today)).toBe(0)
   })
   it('formats time left', () => { expect(timeLeft(3_661_000)).toBe('01:01:01'); expect(timeLeft(90_000_000)).toBe('1d 01:00'); expect(timeLeft(-5)).toBe('00:00:00') })
+})
+
+describe('changelog', () => {
+  it('turns the file into the list shown in the app', () => {
+    const c = changelog(readFileSync('CHANGELOG.md', 'utf8'))
+    expect(c.length).toBeGreaterThanOrEqual(3)
+    for (const x of c) { expect(x.version).toMatch(/^\d+\.\d+\.\d+$/); expect(x.notes.length).toBeGreaterThan(0) }
+  })
 })
 
 describe('dock', () => {

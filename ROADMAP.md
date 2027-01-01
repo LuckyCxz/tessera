@@ -39,12 +39,12 @@ The app was first installed and opened on a real PC with 0.1.0, and the dock wor
 - **GIF wallpapers** cannot be frozen mid-frame; pausing shows a blurred still.
 - **Theme icons and background images:** themes carry wallpaper, widgets, dock, colours, type, surfaces and motion. Custom icon packs are not in the format yet.
 - **Turning off Wallpaper, Music or Clipboard** hides and stops their work, but a sleeping listener thread stays until exit.
-- **No auto-update** and no code signing, so Windows SmartScreen will warn on first run.
+- **No code signing**, so Windows SmartScreen will warn on first run. (Updates have their own signature, which SmartScreen does not know about.)
 
 ## Next
 
 1. Work through the Windows checklist above and fix what it finds.
 2. Measure idle cost with everything on; set budgets.
-3. Code signing and an update server.
+3. Code signing.
 4. Canvas cropping and multi-select; icon packs in themes; live file index.
 5. Online theme marketplace.

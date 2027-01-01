@@ -71,5 +71,6 @@ pub mod taskbar { use super::*;
 pub mod startup { use super::*;
     pub fn set(on: bool, minimized: bool) -> Result<()> { Err(NO) }
     pub fn enabled() -> bool { false }
+    pub fn run_installer(exe: &Path, into: &Path) -> Result<()> { Err(NO) }
     pub fn register_identity(id: &str, icon: &Path) -> Result<()> { Ok(()) }
 }

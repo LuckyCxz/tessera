@@ -1,0 +1,54 @@
+name: Release
+# Push a tag such as v0.3.1 to build, sign and publish that version.
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Check versions, changelog and signing setup
+        env:
+          PUBKEY: ${{ vars.TESSERA_UPDATE_PUBKEY }}
+          HAS_KEY: ${{ secrets.TESSERA_SIGNING_KEY != '' }}
+        run: |
+          node scripts/release-manifest.mjs "$GITHUB_REF_NAME" --check
+          if [ -z "$PUBKEY" ]; then echo "::error::Add the repository variable TESSERA_UPDATE_PUBKEY"; exit 1; fi
+          if [ "$HAS_KEY" != true ]; then echo "::error::Add the repository secret TESSERA_SIGNING_KEY"; exit 1; fi
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Build
+        env:
+          TESSERA_UPDATE_PUBKEY: ${{ vars.TESSERA_UPDATE_PUBKEY }}
+        run: cargo build --release --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol
+      - name: Installer
+        run: |
+          node scripts/notices.mjs
+          mkdir -p release/windows
+          cp src-tauri/target/release/tessera.exe release/windows/Tessera.exe
+          export PATH="$PATH:/c/Program Files (x86)/NSIS"
+          command -v makensis || choco install nsis -y --no-progress
+          MSYS2_ARG_CONV_EXCL='*' makensis -V2 "-DVERSION=${GITHUB_REF_NAME#v}" scripts/installer.nsi
+      - run: cargo build --release --manifest-path tools/signer/Cargo.toml
+      - name: Sign
+        env:
+          TESSERA_SIGNING_KEY: ${{ secrets.TESSERA_SIGNING_KEY }}
+        run: tools/signer/target/release/tessera-sign.exe sign release/Tessera-Setup.exe "${GITHUB_REF_NAME#v}"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/release-manifest.mjs "$GITHUB_REF_NAME"
+          gh release create "$GITHUB_REF_NAME" release/Tessera-Setup.exe release/latest.json --title "Tessera ${GITHUB_REF_NAME#v}" --notes-file release/notes.md --verify-tag

@@ -5,14 +5,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import builtin from '../../src-tauri/src/themes/builtin.json'
 import { useApp } from '@/stores/app'
 import { useNav } from '@/stores/nav'
-import type { Settings, Task, Theme, Widget } from '@/types'
+import type { Settings, Task, Theme, UpdateState, Widget } from '@/types'
 
 vi.mock('@/features/wallpaper/scenes', async orig => ({ ...(await orig<object>()), painter: () => null, still: () => '' }))
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
 vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
 
 const settings = {
-  onboarded: true, active_theme: 'midnight', general: { launcher_hotkey: 'Ctrl+Alt+Space', close_to_tray: true, clock_24h: true, week_starts_monday: true }, appearance: { mode: 'dark', reduce_motion: true, scale: 1 },
+  onboarded: true, terms_accepted: 1, updates: { auto_check: true, skipped: '' }, active_theme: 'midnight', general: { launcher_hotkey: 'Ctrl+Alt+Space', close_to_tray: true, clock_24h: true, week_starts_monday: true }, appearance: { mode: 'dark', reduce_motion: true, scale: 1 },
   modules: { widgets: true, wallpaper: false, dock: false, media: false, overlay: false, clipboard: false, files: false, gaming: true }, widgets: { locked: false, snap: true, grid: 8, snap_distance: 10 },
   wallpaper: { shuffle: false, fit: 'cover', muted: true }, performance: { wallpaper_fps: 30, pause_on_fullscreen: true, pause_on_battery: true, sample_seconds: 2 }, privacy: { clipboard_limit: 200, recent_files: false, online_weather: false, online_lyrics: false }, files: { locations: [], exclude: [] },
 } as unknown as Settings
@@ -20,8 +20,9 @@ const settings = {
 let calls: [string, Record<string, unknown>][]
 let tasks: Task[]
 let refuse = ''
+let update: UpdateState
 beforeEach(() => {
-  calls = []; tasks = []; refuse = ''
+  calls = []; tasks = []; refuse = ''; update = { configured: true, checking: false, version: null, changes: [], progress: null, error: null, checked: null, ask: false, just_updated: false }
   mockWindows('main')
   mockIPC((cmd, args) => {
     const a = args as Record<string, never>
@@ -36,6 +37,7 @@ beforeEach(() => {
       case 'settings_update': { const s = structuredClone(useApp.getState().settings) as never as Record<string, object>; for (const [k, v] of Object.entries(a.patch as object)) s[k] = { ...s[k], ...v }; return s }
       case 'projects_list': return []
       case 'clips_list': case 'reminders_list': return []
+      case 'update_get': return update
       case 'index_status': return { running: false, files: 0, finished: null, skipped: 0 }
       default: return null
     }
@@ -110,4 +112,32 @@ it('keeps a shape even when the mouse is released at once', async () => {
   expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(false)
   await u.click(screen.getByRole('button', { name: 'Undo' }))
   expect(document.querySelectorAll('[data-id]')).toHaveLength(0)
+})
+
+const offer = () => { update = { ...update, version: '0.4.0', ask: true, changes: [{ version: '0.4.0', date: '2027-02-01', notes: ['Faster dock'] }, { version: '0.3.1', date: '2027-01-10', notes: ['Fixed the clock'] }] } }
+
+it('offers an update with every missed change, and installs only when asked', async () => {
+  offer()
+  const u = await open()
+  expect(await screen.findByText('Faster dock')).toBeTruthy()
+  expect(screen.getByText('Fixed the clock')).toBeTruthy()
+  expect(calls.some(c => c[0] === 'update_install')).toBe(false)
+  await u.click(screen.getByRole('button', { name: 'Update and restart' }))
+  expect(calls.some(c => c[0] === 'update_install')).toBe(true)
+})
+
+it('remembers a skipped version', async () => {
+  offer()
+  const u = await open()
+  await u.click(await screen.findByRole('button', { name: 'Skip this version' }))
+  expect(calls.find(c => c[0] === 'settings_update')![1]).toEqual({ patch: { updates: { skipped: '0.4.0' } } })
+})
+
+it('asks for the terms before anything else', async () => {
+  offer()
+  useApp.setState({ settings: { ...settings, terms_accepted: 0 } })
+  const u = await open()
+  expect(screen.queryByText('Faster dock')).toBeNull()
+  await u.click(await screen.findByRole('button', { name: 'Accept' }))
+  expect(calls.find(c => c[0] === 'settings_update')![1]).toEqual({ patch: { terms_accepted: 1 } })
 })

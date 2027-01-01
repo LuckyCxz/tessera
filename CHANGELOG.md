@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 (2027-01-01)
+
+- Tessera checks for updates when it starts, shows what changed, and updates itself when you say yes
+- You can update later, skip a version, or turn the check off in Settings, About and updates
+- Updates are signed, and Tessera refuses any that are not
+- Terms of use and a privacy page, shown on first start and in Settings
+
 ## 0.2.0 (2027-01-01)
 
 - The dock can replace the Windows taskbar: open apps, Start, clock, quick settings, and a button that brings the real taskbar back for tray icons

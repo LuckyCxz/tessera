@@ -13,6 +13,12 @@ pub fn set(on: bool, minimized: bool) -> Result<()> {
     }
     if enabled() == on { Ok(()) } else { Err(Error::msg("Windows did not save the startup setting")) }
 }
+/// Silent, in-place update. `/D=` must come last and unquoted, as NSIS requires.
+pub fn run_installer(exe: &std::path::Path, into: &std::path::Path) -> Result<()> {
+    use std::os::windows::process::CommandExt;
+    std::process::Command::new(exe).raw_arg("/S /UPDATE").raw_arg(format!("/D={}", into.display())).spawn()?;
+    Ok(())
+}
 /// Gives our notifications a name and icon without needing an installer.
 pub fn register_identity(id: &str, icon: &std::path::Path) -> Result<()> {
     let (k, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(format!(r"Software\Classes\AppUserModelId\{id}"))?;

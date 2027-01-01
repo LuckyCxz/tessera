@@ -19,6 +19,7 @@ mod state;
 mod storage;
 mod system;
 mod themes;
+mod updates;
 mod wallpaper;
 mod widgets;
 
@@ -53,6 +54,7 @@ pub fn run() {
             let icon = dir.join("notification.png");
             let _ = std::fs::write(&icon, include_bytes!("../icons/128x128.png"));
             if let Err(e) = platform::startup::register_identity(&app.config().identifier, &icon) { log::warn!("notification identity: {e}"); }
+            if let Err(e) = updates::init(&h) { log::warn!("updates: {e}"); }
             tray(&h)?;
             if let Err(e) = register_hotkey(&h, &h.state::<AppState>().config.get().general.launcher_hotkey) { log::warn!("hotkey: {e}"); }
             start_modules(&h);
@@ -109,6 +111,7 @@ pub(crate) fn start_modules(app: &AppHandle) {
     s.start(app, "windows", desktop::run);
     s.start(app, "events", system_events);
     s.start(app, "reminders", productivity::run);
+    s.start(app, "updates", updates::run);
     macro_rules! module { ($on:expr, $name:literal, $f:path) => { if $on { s.start(app, $name, $f) } else { s.stop(app, $name) } }; }
     module!(c.modules.wallpaper, "wallpaper", wallpaper::run);
     module!(c.modules.media || c.modules.overlay, "media", media::run);

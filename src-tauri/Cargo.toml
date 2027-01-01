@@ -1,6 +1,6 @@
 [package]
 name = "tessera"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Desktop customization for Windows"
 default-run = "tessera"
@@ -34,6 +34,7 @@ base64 = "0.22"
 ureq = { version = "3", default-features = false, features = ["native-tls", "json"] }
 log = { version = "0.4", features = ["std"] }
 futures-util = "0.3"
+minisign-verify = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"

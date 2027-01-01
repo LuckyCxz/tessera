@@ -4,6 +4,12 @@ Desktop customization for Windows: widgets, live wallpapers, a dock, a music win
 
 Built with Rust, Tauri 2, React, TypeScript and SQLite. Everything runs and stays on your PC.
 
+## Download
+
+Get `Tessera-Setup.exe` from the [latest release](https://github.com/LuckyCxz/tessera/releases/latest). Windows may warn about an unknown publisher, because the app is not code-signed.
+
+By using Tessera you agree to the [terms of use](TERMS.md). See also the [privacy page](PRIVACY.md).
+
 ## Requirements
 
 Windows 10 (1809+) or Windows 11, 64-bit, with Microsoft Edge WebView2 (preinstalled on Windows 11).
@@ -39,6 +45,10 @@ npm run types                                     # regenerate TypeScript types 
 
 ## Privacy
 
-No account and no telemetry. Weather, lyrics, clipboard history, file search, recent files and reading Windows notifications are all off until you turn them on. Only weather (Open-Meteo or OpenWeatherMap) and lyrics (lrclib.net) use the internet.
+No account and no telemetry. Tessera asks GitHub for updates unless you turn that off. Weather, lyrics, clipboard history, file search, recent files and reading Windows notifications are all off until you turn them on. Apart from updates, only weather (Open-Meteo or OpenWeatherMap) and lyrics (lrclib.net) use the internet.
 
 See [ROADMAP.md](ROADMAP.md) for what is verified, what is not, and known limits.
+
+## Licence
+
+All rights reserved, apart from third-party parts under their own licences. The source is here to read and build; the terms of use say what you may do with the app.

@@ -1,6 +1,10 @@
 node_modules
 dist
 src-tauri/target
+tools/signer/target
+THIRD-PARTY-NOTICES.txt
+*signing key*
+PRIVATE key*
 src-tauri/gen
 release
 *.log

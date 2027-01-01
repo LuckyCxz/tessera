@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Button, cx, Group, Input, LazyInput, Row, Segmented, Select, Slider, Toggle, useConfirm } from '@/components/ui'
 import { Mark } from '@/app/App'
+import { LegalDialog, type LegalDoc } from '@/app/Terms'
+import { useUpdate } from '@/app/UpdatePrompt'
 import { call, errorText, useEvent } from '@/services/ipc'
 import { pickFile, pickSave } from '@/services/pick'
 import { attempt, patch, toast, useApp } from '@/stores/app'
@@ -72,8 +74,8 @@ const views: Record<Section, (p: P) => React.ReactNode> = {
   audio: ({ s }) => <Group><Mod s={s} m="media" title="Show the music window" hint="Works with any player that Windows shows in its own volume panel." /><Row title="Size"><Segmented label="Size" value={s.media.mode} onChange={mode => patch({ media: { mode } })} options={[{ value: 'compact', label: 'Compact' }, { value: 'expanded', label: 'Expanded' }]} /></Row><Sw s={s} k="media" f="hide_when_idle" title="Hide when nothing is playing" /><Sw s={s} k="media" f="tint_from_artwork" title="Colour from album art" /><Row title="Opacity" wide><Slider label="Opacity" min={20} max={100} value={Math.round(s.media.opacity * 100)} format={v => `${v}%`} onChange={v => patch({ media: { opacity: v / 100 } })} /></Row><Sw s={s} k="media" f="show_lyrics" title="Show lyrics when expanded" /><Sw s={s} k="audio" f="scroll_on_media" title="Scroll over the music window to change volume" /><Row title="Volume step" wide><Slider label="Volume step" min={1} max={20} value={s.audio.step} format={v => `${v}%`} onChange={step => patch({ audio: { step } })} /></Row><Row title="Position"><Button onClick={() => patch({ media: { x: -1, y: -1 } })}>Move to default corner</Button></Row></Group>,
   performance: ({ s }) => <Group><Row title="Live wallpaper frame rate" hint="30 looks smooth for slow scenes. Lower it to save power." wide><Slider label="Live wallpaper frame rate" min={5} max={144} value={s.performance.wallpaper_fps} format={v => `${v} fps`} onChange={wallpaper_fps => patch({ performance: { wallpaper_fps } })} /></Row><Sw s={s} k="performance" f="pause_on_fullscreen" title="Pause wallpapers behind fullscreen apps" /><Sw s={s} k="performance" f="pause_on_battery" title="Pause wallpapers on battery" /><Row title="Update the System page every" wide><Slider label="Update the System page every" min={1} max={10} value={s.performance.sample_seconds} format={v => `${v} s`} onChange={sample_seconds => patch({ performance: { sample_seconds } })} /></Row><Row title="Gaming mode"><Go to="system">Open System</Go></Row></Group>,
   startup: ({ s }) => <Group><Sw s={s} k="startup" f="launch_at_login" title="Start Tessera when I sign in" /><Sw s={s} k="startup" f="start_minimized" title="Start in the tray" hint="Your desktop loads without opening this window." /></Group>,
-  privacy: ({ s }) => <><p className="mb-4 max-w-[60ch] text-muted">Everything you make in Tessera stays on this PC. There is no account, tracking or usage reporting. The switches below are the only features that read personal activity or use the internet, and all of them start off.</p>
-    <Group title="Uses the internet"><Sw s={s} k="privacy" f="online_weather" title="Weather" hint="Sends the coordinates of the place you choose to your weather provider." /><Sw s={s} k="privacy" f="online_lyrics" title="Lyrics" hint="Sends the song title, artist, album and length to lrclib.net." /></Group>
+  privacy: ({ s }) => <><p className="mb-4 max-w-[60ch] text-muted">Everything you make in Tessera stays on this PC. There is no account, tracking or usage reporting. The switches below cover every feature that reads personal activity or uses the internet. Only the update check starts on.</p>
+    <Group title="Uses the internet"><Sw s={s} k="updates" f="auto_check" title="Update check" hint="Asks GitHub for the latest version. Nothing about you is added." /><Sw s={s} k="privacy" f="online_weather" title="Weather" hint="Sends the coordinates of the place you choose to your weather provider." /><Sw s={s} k="privacy" f="online_lyrics" title="Lyrics" hint="Sends the song title, artist, album and length to lrclib.net." /></Group>
     <Group title="Reads your activity"><Mod s={s} m="clipboard" title="Clipboard history" hint="Saves text you copy, unencrypted, in Tessera’s folder. Skips items marked private." /><Row title="Keep" wide><Slider label="Clipboard items to keep" min={10} max={2000} step={10} value={s.privacy.clipboard_limit} format={v => `${v} items`} onChange={clipboard_limit => patch({ privacy: { clipboard_limit } })} /></Row><Mod s={s} m="files" title="File search" hint="Lists names in folders you pick. Never opens the files." /><Sw s={s} k="privacy" f="recent_files" title="Recent files" hint="Reads the list Windows already keeps." /></Group><ClearClips /></>,
   storage: () => <StorageSettings />, backup: () => <Backup />, about: () => <About />,
 }
@@ -111,11 +113,21 @@ function Backup() {
     <Row title="Restore" hint="Replaces what you have now, then restarts Tessera."><Button onClick={async () => { const path = await pickFile(BAK); if (path) sure('Restore this backup?', 'Your current settings, layouts, tasks and notes will be replaced. Create a backup first if you may want them again.', 'Restore and restart', () => attempt(call('backup_restore', { path }))) }}>Choose backup</Button></Row>{c}</Group>
 }
 
+function Updates() {
+  const on = useApp(a => a.settings.updates.auto_check)
+  const u = useUpdate()
+  const status = !u ? '' : !u.configured ? 'This build can’t update itself. Install the version from GitHub.' : u.checking ? 'Checking' : u.version ? `Version ${u.version} is available` : u.error ?? (u.checked ? `You have the latest version. Checked ${new Date(u.checked).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}.` : 'Not checked yet')
+  return <Group title="Updates"><Row title="Tessera updates" hint={status}><Button disabled={!u?.configured || u.checking} onClick={() => call('update_check').catch(() => {})}>{u?.version ? 'See what’s new' : 'Check now'}</Button></Row>
+    <Row title="Check automatically" hint="Asks GitHub when Tessera starts and once a day. Nothing installs until you say so."><Toggle label="Check automatically" on={on} onChange={auto_check => patch({ updates: { auto_check } })} /></Row></Group>
+}
+
 function About() {
+  const [doc, setDoc] = useState<LegalDoc | null>(null)
   const i = useInfo()
   const names: Record<string, string> = { windows: 'Desktop windows', events: 'System events', reminders: 'Reminders', wallpaper: 'Wallpaper rotation', media: 'Music', notifications: 'Notifications', gaming: 'Gaming mode', dock: 'Dock position', taskbar: 'Taskbar', files: 'File search' }
   const bad = i?.modules.some(m => m.state === 'failed') || Object.keys(i?.window_errors ?? {}).length > 0
   return <><div className="mb-6 flex items-center gap-4"><Mark size={44} /><div><p className="display text-xl font-semibold">Tessera</p><p className="text-muted">Version {i?.version}</p></div></div>
-    <Group title="Updates"><Row title="Automatic updates" hint="Not available yet. This build has no update server, so install new versions by running their installer." /></Group>
+    <Updates />
+    <Group title="Legal"><Row title="Terms of use"><Button onClick={() => setDoc('terms')}>Read</Button></Row><Row title="Privacy"><Button onClick={() => setDoc('privacy')}>Read</Button></Row><Row title="Open-source licences" hint="In THIRD-PARTY-NOTICES.txt, next to Tessera.exe." /></Group><LegalDialog doc={doc} onClose={() => setDoc(null)} />
     <Group title="Background modules" action={bad ? <Button onClick={() => call('module_restart')}>Restart failed modules</Button> : undefined}>{i?.modules.map(m => <Row key={m.name} title={names[m.name] ?? m.name} hint={m.error ?? undefined}><span className={cx('text-sm', m.state === 'failed' ? 'text-bad' : 'text-muted')}>{{ running: 'Running', stopped: 'Off', restarting: 'Restarting', failed: 'Failed' }[m.state]}</span></Row>)}{Object.entries(i?.window_errors ?? {}).map(([k, e]) => <Row key={k} title={`Window ${k}`} hint={e}><span className="text-sm text-bad">Failed</span></Row>)}</Group></>
 }

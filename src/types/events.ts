@@ -1,4 +1,4 @@
-import type { Assignments, DockItem, GamingState, IndexStatus, MediaInfo, ModuleStatus, MonitorInfo, Notice, Playback, Settings, Theme, Widget } from './generated'
+import type { Assignments, DockItem, GamingState, IndexStatus, MediaInfo, ModuleStatus, MonitorInfo, Notice, Playback, Settings, Theme, UpdateState, Widget } from './generated'
 
 /** Backend → frontend events. Names match `src-tauri/src/events.rs`. */
 export interface Events {
@@ -7,6 +7,7 @@ export interface Events {
   theme: Theme
   dock: DockItem[]
   'dock-covered': boolean
+  update: UpdateState
   wallpaper: Assignments
   monitors: MonitorInfo[]
   media: MediaInfo
