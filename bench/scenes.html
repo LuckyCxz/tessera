@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Scene comparison</title>
+<script type="module">
+  import { painter, scenes } from '/src/features/wallpaper/scenes.ts'
+  const W = 1920, H = 1080
+  const make = (name) => {
+    const c = document.createElement('canvas'), k = scenes[name].res
+    c.width = Math.round(W * k); c.height = Math.round(H * k)
+    return { c, p: painter(c, name, scenes[name].defaults) }
+  }
+  const read = (c) => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); return x.getImageData(0, 0, c.width, c.height) }
+  const compare = (a, b) => {
+    let sum = 0, off = 0
+    for (let i = 0; i < a.length; i += 4) { let m = 0; for (let j = 0; j < 3; j++) { const d = Math.abs(a[i + j] - b[i + j]); sum += d * d; if (d > m) m = d } if (m > 12) off++ }
+    const mse = sum / (a.length * 0.75)
+    return { psnr: mse ? 10 * Math.log10(65025 / mse) : 99, visible: (off / (a.length / 4)) * 100 }
+  }
+  window.names = Object.keys(scenes)
+  window.stepOf = (name) => scenes[name].step ?? 0.12
+  /** Error halfway between two full frames, where blending is furthest from the truth. */
+  window.quality = (name, step) => {
+    const full = make(name), mix = make(name)
+    if (!full.p || !mix.p) return null
+    let psnr = 99, visible = 0
+    for (const n of [70, 411, 1503]) {
+      const t = (n + 0.5) * step
+      full.p.draw(t); const a = read(full.c)
+      mix.p.glide(t, step); const r = compare(a.data, read(mix.c).data)
+      psnr = Math.min(psnr, r.psnr); visible = Math.max(visible, r.visible)
+    }
+    full.p.dispose(); mix.p.dispose()
+    return { psnr: +psnr.toFixed(1), visible: +visible.toFixed(2) }
+  }
+  /** Drawing time for two seconds at 30 frames a second and the usual speed. */
+  window.cost = (name, step) => {
+    const run = (f) => { const m = make(name); f(m.p, 40); read(m.c); const t0 = performance.now(); for (let i = 1; i <= 60; i++) { f(m.p, 40 + (i / 30) * 0.6); if (i % 10 === 0) read(m.c) } const ms = performance.now() - t0; m.p.dispose(); return ms }
+    return { full: Math.round(run((p, t) => p.draw(t))), blended: Math.round(run((p, t) => p.glide(t, step))) }
+  }
+  /** Left: full frame. Right: blended. Below: the difference, eight times stronger. */
+  window.picture = (name, step) => {
+    const full = make(name), mix = make(name), t = 411.5 * step
+    full.p.draw(t); const a = read(full.c); mix.p.glide(t, step); const b = read(mix.c)
+    const w = a.width, h = a.height, o = document.createElement('canvas'); o.width = w * 2; o.height = h * 2
+    const x = o.getContext('2d'), d = new ImageData(w, h)
+    for (let i = 0; i < a.data.length; i += 4) { for (let j = 0; j < 3; j++) d.data[i + j] = Math.abs(a.data[i + j] - b.data[i + j]) * 8; d.data[i + 3] = 255 }
+    x.putImageData(a, 0, 0); x.putImageData(b, w, 0); x.putImageData(d, 0, h)
+    full.p.dispose(); mix.p.dispose()
+    return o.toDataURL('image/jpeg', 0.92)
+  }
+  window.ready = true
+</script>

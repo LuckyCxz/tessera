@@ -30,6 +30,10 @@ React windows  ──typed commands──▶  commands/  ──▶  feature modu
 
 **All windows share one page process** (`--process-per-site`). Measured on the owner's PC 30 seconds after starting 0.3.1, private memory fell from 269 to 237 MB with the main window closed and from 362 to 306 MB with it open. The cost: a page that hangs or crashes its process affects every window, so heavy work belongs in Rust or on the GPU.
 
+**Slow scenes are blended.** A scene with a `step` in `scenes.ts` is fully drawn only once per step, and the frames between are a mix of the two nearest. In the Bench workflow (no graphics card) this took 22 to 42% of the drawing time. On the owner's PC (Intel UHD, Quiet hills at 15 fps) Tessera's graphics use fell from 5.7 to 3.4%, and memory rose by about 10 MB for the two kept frames. Neon rain and Low sun move too fast and showed differences, so they have no `step`.
+
+**The Bench workflow** (`bench/`, branches named `perf/*`) measures memory and scene drawing. `bench/memory.ps1` replaces Tessera's data, so it refuses to run outside GitHub Actions.
+
 **Still wallpapers use Windows itself** (`IDesktopWallpaper`) and cost nothing when idle. Only scenes, GIFs and video get a render window.
 
 **Live wallpapers use an undocumented Explorer message** (`0x052C`) to draw behind the icons. Windows has no documented way. It is confined to `platform/win/window.rs`, handles both the classic and the Windows 11 24H2 layouts, and fails visibly in Settings → About.
