@@ -10,6 +10,8 @@ pub const DOCK: &str = "dock";
 pub const DOCK_COVERED: &str = "dock-covered";
 pub const UPDATE: &str = "update";
 pub const WALLPAPER: &str = "wallpaper";
+/// ids of the monitors whose wallpaper is behind a maximised window
+pub const WALLPAPER_HIDDEN: &str = "wallpaper-hidden";
 pub const MONITORS: &str = "monitors";
 pub const MEDIA: &str = "media";
 pub const NOTICE: &str = "notice";

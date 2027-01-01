@@ -58,7 +58,8 @@ pub async fn run(app: AppHandle) -> Result<()> {
         }
         candidate = now;
         refresh(&app);
-        // Two cheap window queries; no process scanning.
+        crate::wallpaper::check_hidden(&app);
+        // Three cheap window queries; no process scanning.
         tokio::time::sleep(Duration::from_secs(2)).await;
     }
 }

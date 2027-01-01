@@ -29,6 +29,7 @@ pub mod window { use super::*;
     pub fn set_region(hwnd: isize, rects: Option<&[Rect]>) -> Result<()> { Ok(()) }
     pub fn behind_icons(hwnd: isize, screen: Rect) -> Result<()> { Err(NO) }
     pub fn fullscreen_app() -> Option<String> { None }
+    pub fn maximized() -> Vec<Rect> { vec![] }
 }
 pub mod system { use super::*;
     pub fn volume() -> Result<Volume> { Err(NO) }

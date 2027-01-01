@@ -109,6 +109,22 @@ unsafe extern "system" fn find_worker(top: HWND, out: LPARAM) -> BOOL {
     true.into()
 }
 
+/// Where maximised windows are, leaving out minimised ones and other virtual desktops.
+pub fn maximized() -> Vec<Rect> {
+    unsafe extern "system" fn each(w: HWND, out: LPARAM) -> BOOL {
+        let mut cloaked = 0u32;
+        let _ = DwmGetWindowAttribute(w, DWMWA_CLOAKED, &mut cloaked as *mut _ as *mut c_void, 4);
+        let mut r = RECT::default();
+        if IsWindowVisible(w).as_bool() && IsZoomed(w).as_bool() && !IsIconic(w).as_bool() && cloaked == 0 && GetWindowRect(w, &mut r).is_ok() {
+            (*(out.0 as *mut Vec<Rect>)).push(Rect { x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top });
+        }
+        true.into()
+    }
+    let mut v: Vec<Rect> = vec![];
+    unsafe { let _ = EnumWindows(Some(each), LPARAM(&mut v as *mut _ as isize)); }
+    v
+}
+
 /// The program covering a whole monitor in the foreground, if any.
 pub fn fullscreen_app() -> Option<String> {
     unsafe {

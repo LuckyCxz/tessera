@@ -9,6 +9,7 @@ export interface Events {
   'dock-covered': boolean
   update: UpdateState
   wallpaper: Assignments
+  'wallpaper-hidden': string[]
   monitors: MonitorInfo[]
   media: MediaInfo
   notice: Notice

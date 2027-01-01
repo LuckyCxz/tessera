@@ -70,6 +70,7 @@ export interface Commands {
   wallpaper_assignments: Cmd<void, T.Assignments>
   wallpaper_assign: Cmd<{ monitor: string; assignment: T.Assignment | null }, null>
   wallpaper_resolve: Cmd<{ monitor: string }, T.Resolved>
+  wallpaper_hidden: Cmd<void, string[]>
   playback_get: Cmd<void, T.Playback>
   playback_toggle: Cmd<{ paused: boolean }, T.Playback>
   playlists_list: Cmd<void, T.Playlist[]>
