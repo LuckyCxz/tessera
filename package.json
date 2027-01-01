@@ -9,7 +9,7 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "tauri": "tauri",
-    "types": "cargo test --manifest-path src-tauri/Cargo.toml export_bindings && node scripts/types-index.mjs"
+    "types": "cd src-tauri && cargo test export_bindings && cd .. && node scripts/types-index.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.3",
