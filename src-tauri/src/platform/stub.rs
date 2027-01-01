@@ -10,6 +10,8 @@ pub mod shell { use super::*;
     pub fn open(target: &str) -> Result<()> { Err(NO) }
     pub fn reveal(path: &Path) -> Result<()> { Err(NO) }
     pub fn list_apps() -> Result<Vec<AppEntry>> { Err(NO) }
+    pub fn app_details(id: &str) -> Option<AppDetails> { None }
+    pub fn shortcut_details(path: &Path) -> Option<AppDetails> { None }
     pub fn icon(target: &str, is_app: bool, size: u32) -> Result<image::RgbaImage> { Err(NO) }
     pub fn recent() -> Result<Vec<PathBuf>> { Err(NO) }
     pub fn windows() -> Vec<AppWindow> { vec![] }

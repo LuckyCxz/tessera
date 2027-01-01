@@ -40,6 +40,8 @@ React windows  ──typed commands──▶  commands/  ──▶  feature modu
 
 **Polling that remains:** fullscreen check every 2 s (two window queries); Windows notifications every 2 s, only when enabled, because Windows raises change events only for packaged apps; open apps every 1.5 s while the dock is on; window overlap every 0.4 s for docks that slide away; the taskbar check every 0.5 s while it is replaced.
 
+**Dock pins are matched to windows in steps:** the exact app id, then the program the app's Start entry launches, including versioned folders (Discord) and helper programs (Steam). Packaged apps take their id from the process, because their windows do not declare one. `desktop::app_windows` is the list to use: it leaves out Tessera's own dock, widgets and overlays.
+
 ## Security
 
 - Imported media is identified by content, size-limited and pixel-limited. Dock icons are re-encoded.

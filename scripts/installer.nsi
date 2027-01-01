@@ -75,6 +75,10 @@ Section
     Abort
   ${EndIf}
   CreateShortcut "$SMPROGRAMS\Tessera.lnk" "$INSTDIR\Tessera.exe"
+  ; Updates skip this, so a desktop icon that was deleted stays deleted.
+  ${If} $Updating == 0
+    CreateShortcut "$DESKTOP\Tessera.lnk" "$INSTDIR\Tessera.exe"
+  ${EndIf}
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "${UNINST}" "DisplayName" "Tessera"
   WriteRegStr HKCU "${UNINST}" "DisplayVersion" "${VERSION}"
@@ -94,6 +98,7 @@ Section Uninstall
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\Tessera.lnk"
+  Delete "$DESKTOP\Tessera.lnk"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Tessera"
   DeleteRegKey HKCU "Software\Classes\AppUserModelId\app.tessera.desktop"
   DeleteRegKey HKCU "${UNINST}"

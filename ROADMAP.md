@@ -11,7 +11,10 @@
 | Windows `.exe` and installer | Build; the exe starts under Wine, which has no WebView2 |
 | **On a real Windows PC** | **Opened by the first user; checklist below still open** |
 
-The app was first installed and opened on a real PC with 0.1.0, and the dock worked there. Nothing below has been checked item by item:
+The app was first installed and opened on a real PC with 0.1.0, and the dock worked there. Nothing below has been checked item by item.
+
+First findings from 0.3.0 on Windows 11, fixed in the code for 0.3.1 but not yet confirmed on that PC: the dock counted its own window as covering it and always slid away; pinned apps got a second icon when opened; packaged apps showed a generic icon.
+
 
 - [ ] Widget window: shape, staying on the desktop, Win+D, 125–200% scaling
 - [ ] Live wallpaper behind icons (classic and 24H2 desktop)

@@ -31,7 +31,7 @@ export function DockView() {
   useEffect(() => { call('dock_covered').then(setCovered, () => {}) }, [])
   useEvent('dock-covered', setCovered)
   const busy = hover || drop || !!note || !!menu
-  const shown = busy || !(cfg.auto_hide || (cfg.layer === 'dodge' && covered))
+  const shown = busy || !(cfg.auto_hide || (cfg.layer === 'slide' && covered))
 
   // Closed: a thin strip at the edge. At rest: the bar. In use: room for big icons, labels and menus.
   const shape = `${list.map(e => e.key)}|${JSON.stringify([cfg, taskbar])}`

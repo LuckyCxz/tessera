@@ -119,7 +119,8 @@ pub async fn dock_launch(app: AppHandle, id: String, new_window: bool) -> Result
     blocking(move || {
         let i = app.state::<AppState>().dock.all().into_iter().find(|i| i.id == id).ok_or_else(|| Error::msg("That item is no longer in the dock"))?;
         if !new_window {
-            let open: Vec<isize> = platform::shell::windows().iter().filter(|w| dock::matches(&i, w)).map(|w| w.handle).collect();
+            let program = dock::details(i.kind, &i.target).and_then(|d| d.program);
+            let open: Vec<isize> = desktop::app_windows(&app).iter().filter(|w| dock::matches(&i, program.as_deref(), w)).map(|w| w.handle).collect();
             if platform::shell::activate(&open) { return Ok(()); }
         }
         dock::launch(&i)
@@ -130,22 +131,22 @@ pub async fn dock_launch(app: AppHandle, id: String, new_window: bool) -> Result
 pub async fn dock_open_apps(app: AppHandle) -> Result<Vec<OpenApp>> {
     blocking(move || {
         let st = app.state::<AppState>();
-        let mut g = dock::group(&st.dock.all(), &platform::shell::windows());
+        let mut g = dock::group(&st.dock.all(), &desktop::app_windows(&app), dock::details);
         for a in g.iter_mut().filter(|a| a.item.is_none()) { a.icon = cache_icon(&st, &a.target, a.kind == DockKind::App); }
         Ok(g)
     }).await
 }
 #[tauri::command]
-pub async fn windows_activate(handles: Vec<i64>) -> Result<()> {
+pub async fn windows_activate(app: AppHandle, handles: Vec<i64>) -> Result<()> {
     blocking(move || {
         // Only windows the dock can list; handles are reused by Windows after closing.
-        let open: Vec<isize> = platform::shell::windows().into_iter().map(|w| w.handle).filter(|h| handles.contains(&(*h as i64))).collect();
+        let open: Vec<isize> = desktop::app_windows(&app).into_iter().map(|w| w.handle).filter(|h| handles.contains(&(*h as i64))).collect();
         if platform::shell::activate(&open) { Ok(()) } else { Err(Error::msg("That window has closed")) }
     }).await
 }
 #[tauri::command]
-pub async fn window_close(handle: i64) -> Result<()> {
-    blocking(move || if platform::shell::windows().iter().any(|w| w.handle as i64 == handle) { platform::shell::close(handle as isize) } else { Ok(()) }).await
+pub async fn window_close(app: AppHandle, handle: i64) -> Result<()> {
+    blocking(move || if desktop::app_windows(&app).iter().any(|w| w.handle as i64 == handle) { platform::shell::close(handle as isize) } else { Ok(()) }).await
 }
 /// The dock page reports where its bar rests, so the watcher knows what "covered" means.
 #[tauri::command]
