@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2 (2027-01-01)
+
+- Six moving wallpapers need much less graphics work: Quiet hills, Fjord, Daylight, Contours, Northern lights and Prism. Tessera draws fewer full frames and blends smoothly between them
+- Uses a little less memory
 ## 0.4.1 (2027-01-01)
 
 - Uses less memory: the dock, widgets and settings window now share one process. In a test this saved 32 MB with the settings window closed and 56 MB with it open

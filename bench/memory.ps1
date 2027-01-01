@@ -10,7 +10,7 @@ $groups = @{
   parts = [ordered]@{ base = ''; nowallpaper = 'seed:nowallpaper'; nowidgets = 'seed:nowidgets'; nodock = 'seed:nodock' }
   a = [ordered]@{ base = ''; js = '--js-flags=--optimize-for-size,--max-semi-space-size=1'; gpumem = '--force-gpu-mem-available-mb=64'; discard = '--force-gpu-mem-discardable-limit-mb=16' }
   b = [ordered]@{ base = ''; lowend = '--enable-low-end-device-mode'; raster = '--num-raster-threads=1'; ingpu = '--in-process-gpu' }
-  c = [ordered]@{ base = ''; quiet = '--disable-background-networking --disable-component-update --disable-sync --disable-extensions --disable-default-apps'; netin = '--enable-features=NetworkServiceInProcess2'; noraster = '--disable-gpu-rasterization' }
+  c = [ordered]@{ base = ''; quiet = '--disable-background-networking --disable-component-update --disable-sync --disable-extensions --disable-default-apps'; noraster = '--disable-gpu-rasterization' }
 }
 function Get-Tree {
   Get-CimInstance Win32_Process | Where-Object { ($_.ExecutablePath -eq $Exe -and $_.CommandLine -notmatch '--taskbar-guard') -or ($_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -match 'app\.tessera\.desktop') }
