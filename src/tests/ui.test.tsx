@@ -5,7 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import builtin from '../../src-tauri/src/themes/builtin.json'
 import { useApp } from '@/stores/app'
 import { useNav } from '@/stores/nav'
-import type { Settings, Task, Theme, UpdateState, Widget } from '@/types'
+import { NOTHING } from '@/features/media/useMedia'
+import { WidgetCard } from '@/features/widgets/WidgetCard'
+import type { Settings, Task, Theme, UpdateState, Widget, WidgetKind } from '@/types'
 
 vi.mock('@/features/wallpaper/scenes', async orig => ({ ...(await orig<object>()), painter: () => null, still: () => '' }))
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
@@ -36,7 +38,10 @@ beforeEach(() => {
       case 'widget_add': { const w = { id: 'w1', kind: a.kind, monitor: '', x: 40, y: 40, w: 320, h: 150, z: 1, locked: false, opacity: 1, refresh: 1, config: {} } as Widget; useApp.setState({ widgets: [w] }); return w }
       case 'settings_update': { const s = structuredClone(useApp.getState().settings) as never as Record<string, object>; for (const [k, v] of Object.entries(a.patch as object)) s[k] = { ...s[k], ...v }; return s }
       case 'projects_list': return []
-      case 'clips_list': case 'reminders_list': return []
+      case 'clips_list': case 'reminders_list': case 'countdowns_list': case 'wallpapers_list': return []
+      case 'media_get': return { ...NOTHING, available: true, app: 'Spotify.exe', title: 'Test song', artist: 'Test artist', playing: true, duration_ms: 200000, can_toggle: true, can_next: true }
+      case 'volume_get': return { level: 40, muted: false, device: 'Speakers' }
+      case 'countdown_save': return { ...(a.item as object), id: 'c1' }
       case 'update_get': return update
       case 'index_status': return { running: false, files: 0, finished: null, skipped: 0 }
       default: return null
@@ -58,6 +63,43 @@ it('adds a widget from the gallery and opens its settings', async () => {
   expect(await screen.findByRole('heading', { name: 'Clock' })).toBeTruthy()
   await u.click(screen.getByRole('button', { name: 'Remove' }))
   expect(calls.some(c => c[0] === 'widget_remove')).toBe(true)
+})
+
+const card = (kind: WidgetKind, config = {}, onConfig?: (w: Widget) => void) => render(<WidgetCard widget={{ id: kind, kind, monitor: '', x: 0, y: 0, w: 320, h: 200, z: 1, locked: false, opacity: 1, refresh: 0, config }} onConfig={onConfig} />)
+
+it('music widget shows the song in every style and controls the player', async () => {
+  const u = userEvent.setup()
+  for (const variant of ['card', 'cover', 'record']) {
+    card('music', { variant })
+    expect(await screen.findByText('Test song')).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(calls.filter(c => c[0] === 'media_control').at(-1)![1]).toEqual({ action: { type: 'toggle' } })
+    cleanup()
+  }
+})
+
+it('lyrics stay offline until they are turned on', async () => {
+  card('lyrics')
+  expect(await screen.findByRole('button', { name: 'Open privacy settings' })).toBeTruthy()
+  expect(calls.some(c => c[0] === 'media_lyrics')).toBe(false)
+})
+
+it('the other new widgets show their content', async () => {
+  card('volume'); expect(await screen.findByText('40%')).toBeTruthy()
+  card('world_clock'); expect(await screen.findByText('Tokyo')).toBeTruthy()
+  card('progress'); expect(await screen.findByText('This week')).toBeTruthy()
+  card('photo'); expect(await screen.findByRole('button', { name: 'Open Wallpapers' })).toBeTruthy()
+  expect(screen.queryByText(/stopped working/)).toBeNull()
+})
+
+it('focus timer starts with a notification set for the end', async () => {
+  const saved: Widget[] = []
+  card('focus', {}, w => saved.push(w))
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Start' }))
+  await waitFor(() => expect(saved).toHaveLength(1))
+  const item = calls.find(c => c[0] === 'countdown_save')![1].item as { at: number; notify: boolean }
+  expect(item.notify).toBe(true)
+  expect(saved[0].config).toMatchObject({ phase: 'focus', ends: item.at, timer: 'c1' })
 })
 
 it('navigates, and adds and finishes a task', async () => {

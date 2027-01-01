@@ -21,7 +21,7 @@ export function Controls({ m, big, onError }: { m: MediaInfo; big?: boolean; onE
   )
 }
 
-const Art = ({ m, className }: { m: MediaInfo; className: string }) => m.artwork ? <img src={m.artwork} alt="" draggable={false} className={`pointer-events-none object-cover ${className}`} /> : <span className={`pointer-events-none grid place-items-center bg-white/10 ${className}`}><Music /></span>
+export const Art = ({ m, className }: { m: MediaInfo; className: string }) => m.artwork ? <img src={m.artwork} alt="" draggable={false} className={`pointer-events-none object-cover ${className}`} /> : <span className={`pointer-events-none grid place-items-center bg-white/10 ${className}`}><Music /></span>
 
 export function MediaView() {
   const m = useMedia()
@@ -90,7 +90,7 @@ function VolumeBar({ onError }: { onError: (s: string) => void }) {
 
 export function activeLine(lines: LyricLine[], ms: number) { let i = -1; for (let k = 0; k < lines.length && lines[k].ms !== null && lines[k].ms! <= ms; k++) i = k; return i }
 
-function Lyrics({ m, pos, on }: { m: MediaInfo; pos: number; on: boolean }) {
+export function Lyrics({ m, pos, on }: { m: MediaInfo; pos: number; on: boolean }) {
   const [lines, set] = useState<LyricLine[]>([])
   const [msg, setMsg] = useState('')
   const box = useRef<HTMLDivElement>(null)

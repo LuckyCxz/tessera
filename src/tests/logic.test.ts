@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { snapMove, snapResize } from '@/features/widgets/geometry'
 import { widgetsOn } from '@/features/widgets/SurfaceView'
 import { timeLeft } from '@/features/widgets/time'
+import { cities, focusAt, spans, zoneTime } from '@/features/widgets/extra'
 import { entries } from '@/features/dock/DockBar'
 import { rank } from '@/features/palette/PaletteView'
 import { activeLine } from '@/features/media/MediaView'
@@ -37,6 +38,27 @@ describe('widget placement', () => {
     const mons = [{ id: 'A', primary: true }, { id: 'B', primary: false }]
     expect(widgetsOn(all, 'A', mons).map(x => x.id)).toEqual(['a', 'c'])
     expect(widgetsOn(all, 'B', mons).map(x => x.id)).toEqual(['b'])
+  })
+})
+
+describe('time widgets', () => {
+  it('runs, pauses and finishes a focus timer from saved times', () => {
+    const o = { work: 25, rest: 5 }
+    expect(focusAt(o, 0)).toMatchObject({ phase: 'focus', left: 1_500_000, running: false, done: false })
+    expect(focusAt({ ...o, ends: 61_000 }, 1000)).toMatchObject({ left: 60_000, running: true, done: false })
+    expect(focusAt({ ...o, ends: 1000 }, 5000)).toMatchObject({ left: 0, running: false, done: true })
+    expect(focusAt({ ...o, phase: 'break', ends: 0, paused: 9000 }, 5000)).toMatchObject({ phase: 'break', left: 9000, running: false, done: false })
+  })
+  it('tells the time and the day in other cities', () => {
+    const now = new Date('2027-01-01T20:30:00Z')
+    expect(zoneTime('Asia/Tokyo', now, true, 'Europe/Oslo')).toEqual({ time: '05:30', days: 1 })
+    expect(zoneTime('America/New_York', now, true, 'Europe/Oslo')).toEqual({ time: '15:30', days: 0 })
+    expect(zoneTime('America/Los_Angeles', new Date('2027-01-02T05:00:00Z'), true, 'Europe/Oslo').days).toBe(-1)
+    for (const [z] of cities) if (z) expect(() => zoneTime(z, now, false)).not.toThrow()
+  })
+  it('measures how much time has passed', () => {
+    const p = spans(new Date(2027, 0, 1, 12), true) // a Friday
+    expect(p.day).toBeCloseTo(0.5); expect(p.week).toBeCloseTo(4.5 / 7); expect(p.month).toBeCloseTo(0.5 / 31); expect(p.year).toBeCloseTo(0.5 / 365)
   })
 })
 

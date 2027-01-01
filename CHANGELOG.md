@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 (2027-01-01)
+
+- Music widget: the song that is playing, with controls, as a card, a full cover or a spinning record
+- Lyrics widget that follows the song. Lyrics stay off until you turn them on in Settings, Privacy
+- Volume widget to change or mute the sound
+- Focus timer with breaks, and a notification when time is up
+- World clock for up to four cities
+- Time progress: how far you are into the day, week, month and year
+- Photos: pictures you imported as wallpapers, changing on a click or on a timer
+
 ## 0.3.1 (2027-01-01)
 
 - The dock stays on screen unless you ask it to hide. Hiding is now one choice on the Dock page. If you liked it sliding away from windows, choose "Hide when a window needs the space"

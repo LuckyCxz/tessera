@@ -8,12 +8,12 @@ use ts_rs::TS;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")] #[ts(export)]
-pub enum WidgetKind { Clock, Calendar, Weather, Tasks, Reminders, Habits, Notes, Countdown, System, Network, Storage, Text }
+pub enum WidgetKind { Clock, Calendar, Weather, Tasks, Reminders, Habits, Notes, Countdown, System, Network, Storage, Text, Music, Lyrics, Volume, Focus, WorldClock, Progress, Photo }
 
 impl WidgetKind {
     pub fn min_size(self) -> (f64, f64) {
         use WidgetKind::*;
-        match self { Clock | Text | Network | Countdown => (120.0, 60.0), Storage | System | Weather => (160.0, 90.0), _ => (200.0, 140.0) }
+        match self { Clock | Text | Network | Countdown => (120.0, 60.0), Storage | System | Weather | Volume | WorldClock | Progress | Photo => (160.0, 90.0), Music => (220.0, 90.0), Focus => (180.0, 140.0), _ => (200.0, 140.0) }
     }
     pub fn default_size(self) -> (f64, f64) {
         use WidgetKind::*;
@@ -21,6 +21,7 @@ impl WidgetKind {
             Clock => (320.0, 150.0), Calendar => (300.0, 310.0), Weather => (300.0, 180.0), Tasks | Reminders => (300.0, 300.0),
             Habits => (340.0, 240.0), Notes => (280.0, 260.0), Countdown => (260.0, 130.0), System => (300.0, 190.0),
             Network => (280.0, 150.0), Storage => (280.0, 170.0), Text => (320.0, 110.0),
+            Music => (360.0, 130.0), Lyrics => (320.0, 280.0), Volume => (300.0, 100.0), Focus => (240.0, 180.0), WorldClock | Progress => (280.0, 190.0), Photo => (320.0, 220.0),
         }
     }
     /// Seconds between refreshes; 0 means the widget only redraws on change.
@@ -76,6 +77,9 @@ impl Widgets {
         Self(Mutex::new(s.get("widgets").unwrap_or_default().unwrap_or_default()))
     }
     pub fn all(&self) -> Vec<Widget> { self.0.lock().unwrap_or_else(|p| p.into_inner()).clone() }
+
+    /// Whether any widget shows what is playing, which keeps the media listener on.
+    pub fn need_media(&self) -> bool { self.all().iter().any(|w| matches!(w.kind, WidgetKind::Music | WidgetKind::Lyrics)) }
 
     fn edit<T>(&self, s: &Storage, f: impl FnOnce(&mut Vec<Widget>) -> Result<T>) -> Result<T> {
         let mut g = self.0.lock().unwrap_or_else(|p| p.into_inner());
@@ -153,5 +157,18 @@ mod tests {
         w.remove(&s, &a.id).unwrap();
         assert_eq!(Widgets::load(&s).all().len(), 1);
         assert!(w.update(&s, a).is_err());
+    }
+
+    #[test]
+    fn music_widgets_ask_for_the_media_listener() {
+        let s = Storage::memory();
+        let w = Widgets::load(&s);
+        w.add(&s, WidgetKind::WorldClock, "".into(), 0.0, 0.0, Value::Null).unwrap();
+        assert!(!w.need_media());
+        let m = w.add(&s, WidgetKind::Music, "".into(), 0.0, 0.0, Value::Null).unwrap();
+        assert!(w.need_media());
+        w.remove(&s, &m.id).unwrap();
+        assert!(!w.need_media());
+        assert_eq!(serde_json::to_value(WidgetKind::WorldClock).unwrap(), "world_clock", "the name the page uses");
     }
 }

@@ -129,6 +129,9 @@ pub fn dock_rect(m: &MonitorInfo, d: &crate::configuration::DockSettings) -> Rec
 fn reconcile(app: &AppHandle) {
     refresh_monitors(app);
     let st = app.state::<AppState>();
+    // A music widget may have just been added. The listener is left running when
+    // the last one goes, because it sleeps and cannot be woken to stop.
+    if st.config.get().modules.widgets && st.widgets.need_media() { st.supervisor.start(app, "media", crate::media::run); }
     let live = wallpaper::apply(app).unwrap_or_else(|e| { log::error!("wallpaper: {e}"); vec![] });
     let want = plan(&st, &live);
     let managed = |l: &str| l.starts_with("surface-") || l.starts_with("wallpaper-") || ["dock", "media", "overlay"].contains(&l);
