@@ -1,0 +1,92 @@
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import builtin from '../../src-tauri/src/themes/builtin.json'
+import { useApp } from '@/stores/app'
+import { useNav } from '@/stores/nav'
+import type { Settings, Task, Theme, Widget } from '@/types'
+
+vi.mock('@/features/wallpaper/scenes', async orig => ({ ...(await orig<object>()), painter: () => null, still: () => '' }))
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
+
+const settings = {
+  onboarded: true, active_theme: 'midnight', general: { launcher_hotkey: 'Ctrl+Alt+Space', close_to_tray: true, clock_24h: true, week_starts_monday: true }, appearance: { mode: 'dark', reduce_motion: true, scale: 1 },
+  modules: { widgets: true, wallpaper: false, dock: false, media: false, overlay: false, clipboard: false, files: false, gaming: true }, widgets: { locked: false, snap: true, grid: 8, snap_distance: 10 },
+  wallpaper: { shuffle: false, fit: 'cover', muted: true }, performance: { wallpaper_fps: 30, pause_on_fullscreen: true, pause_on_battery: true, sample_seconds: 2 }, privacy: { clipboard_limit: 200, recent_files: false, online_weather: false, online_lyrics: false }, files: { locations: [], exclude: [] },
+} as unknown as Settings
+
+let calls: [string, Record<string, unknown>][]
+let tasks: Task[]
+let refuse = ''
+beforeEach(() => {
+  calls = []; tasks = []; refuse = ''
+  mockWindows('main')
+  mockIPC((cmd, args) => {
+    const a = args as Record<string, never>
+    calls.push([cmd, a])
+    if (cmd === refuse) throw 'Windows said no'
+    switch (cmd) {
+      case 'plugin:event|listen': return 1
+      case 'tasks_list': return tasks
+      case 'task_save': { const t = { ...(a.item as Task), id: (a.item as Task).id || 't1' }; tasks = [...tasks.filter(x => x.id !== t.id), t]; return t }
+      case 'wallpaper_resolve': return { type: 'none' }
+      case 'widget_add': { const w = { id: 'w1', kind: a.kind, monitor: '', x: 40, y: 40, w: 320, h: 150, z: 1, locked: false, opacity: 1, refresh: 1, config: {} } as Widget; useApp.setState({ widgets: [w] }); return w }
+      case 'settings_update': { const s = structuredClone(useApp.getState().settings) as never as Record<string, object>; for (const [k, v] of Object.entries(a.patch as object)) s[k] = { ...s[k], ...v }; return s }
+      case 'clips_list': case 'reminders_list': return []
+      case 'index_status': return { running: false, files: 0, finished: null, skipped: 0 }
+      default: return null
+    }
+  })
+  useNav.setState({ page: 'desktop', sub: '' })
+  useApp.setState({ ready: true, settings, theme: builtin[0] as unknown as Theme, widgets: [], toasts: [], monitors: [{ id: 'A', number: 1, x: 0, y: 0, width: 1920, height: 1080, scale: 1, primary: true, work: { x: 0, y: 0, width: 1920, height: 1040 } }] })
+})
+afterEach(() => { cleanup(); clearMocks() })
+const open = async () => { const { default: App } = await import('@/app/App'); render(<App />); return userEvent.setup() }
+
+it('adds a widget from the gallery and opens its settings', async () => {
+  const u = await open()
+  await u.click(await screen.findByRole('button', { name: 'Add your first widget' }))
+  await u.click(await screen.findByRole('button', { name: /^Clock/ }))
+  expect(calls.find(c => c[0] === 'widget_add')![1]).toMatchObject({ kind: 'clock', monitor: '' })
+  expect(await screen.findByRole('heading', { name: 'Clock' })).toBeTruthy()
+  await u.click(screen.getByRole('button', { name: 'Remove' }))
+  expect(calls.some(c => c[0] === 'widget_remove')).toBe(true)
+})
+
+it('navigates, and adds and finishes a task', async () => {
+  const u = await open()
+  await u.click(screen.getByRole('button', { name: 'Planner' }))
+  await u.type(await screen.findByLabelText('New task', {}, { timeout: 4000 }), 'Water plants{Enter}')
+  expect(tasks[0]).toMatchObject({ title: 'Water plants', done: false })
+})
+
+it('a refused setting shows why and stays off', async () => {
+  const u = await open()
+  refuse = 'settings_update'
+  act(() => useNav.getState().go('settings:general'))
+  const files = await screen.findByRole('switch', { name: 'File search' }, { timeout: 4000 })
+  await u.click(files)
+  expect(await screen.findByText('Windows said no')).toBeTruthy()
+  expect(files.getAttribute('aria-checked')).toBe('false')
+})
+
+it('clipboard history asks before collecting anything', async () => {
+  const u = await open()
+  await u.click(screen.getByRole('button', { name: 'Files and clipboard' }))
+  await u.click(await screen.findByRole('radio', { name: 'Clipboard' }, { timeout: 4000 }))
+  expect(calls.some(c => c[0] === 'clips_list' && useApp.getState().settings.modules.clipboard)).toBe(false)
+  await u.click(screen.getByRole('button', { name: 'Turn on clipboard history' }))
+  await waitFor(() => expect(useApp.getState().settings.modules.clipboard).toBe(true))
+})
+
+it('a page that crashes does not take the app with it', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  await open()
+  act(() => useNav.getState().go('settings:startup')) // the mock settings have no startup block
+  expect(await screen.findByText('This page stopped working', {}, { timeout: 4000 })).toBeTruthy()
+  act(() => useNav.getState().go('settings:general'))
+  expect(await screen.findByRole('switch', { name: 'File search' })).toBeTruthy()
+  vi.restoreAllMocks()
+})

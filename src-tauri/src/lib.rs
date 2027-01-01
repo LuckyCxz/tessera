@@ -46,6 +46,9 @@ pub fn run() {
             logging::init(&dir);
             app.manage(AppState::open(&dir)?);
             desktop::refresh_monitors(&h);
+            let icon = dir.join("notification.png");
+            let _ = std::fs::write(&icon, include_bytes!("../icons/128x128.png"));
+            if let Err(e) = platform::startup::register_identity(&app.config().identifier, &icon) { log::warn!("notification identity: {e}"); }
             tray(&h)?;
             if let Err(e) = register_hotkey(&h, &h.state::<AppState>().config.get().general.launcher_hotkey) { log::warn!("hotkey: {e}"); }
             start_modules(&h);

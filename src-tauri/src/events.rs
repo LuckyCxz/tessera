@@ -9,14 +9,12 @@ pub const DOCK: &str = "dock";
 pub const WALLPAPER: &str = "wallpaper";
 pub const MONITORS: &str = "monitors";
 pub const MEDIA: &str = "media";
-pub const SYSTEM: &str = "system";
 pub const NOTICE: &str = "notice";
 pub const CLIPBOARD: &str = "clipboard";
 pub const INDEX: &str = "index";
 pub const MODULES: &str = "modules";
 pub const GAMING: &str = "gaming";
 pub const PLAYBACK: &str = "playback";
-pub const RUNNING: &str = "running";
 /// Payload is the collection that changed.
 pub const DOCS_CHANGED: &str = "docs";
 pub const PALETTE_SHOWN: &str = "palette-shown";

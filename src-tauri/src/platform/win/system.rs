@@ -143,7 +143,7 @@ pub fn radios() -> Result<Vec<Radio>> {
 }
 pub fn set_radio(k: &str, on: bool) -> Result<Vec<Radio>> {
     if R::Radio::RequestAccessAsync()?.join()? != R::RadioAccessStatus::Allowed {
-        return Err(Error::msg("Windows is not letting apps control radios. Check Settings → Privacy & security → Radios."));
+        return Err(Error::msg("Windows is not letting apps control radios. Check Windows Settings, Privacy & security, Radios."));
     }
     let r = radio_list()?.into_iter().find(|r| kind(r) == Some(k)).ok_or(Error::Unsupported("That radio"))?;
     let s = r.SetStateAsync(if on { R::RadioState::On } else { R::RadioState::Off })?.join()?;

@@ -61,4 +61,5 @@ pub mod toasts { use super::*;
 pub mod startup { use super::*;
     pub fn set(on: bool, minimized: bool) -> Result<()> { Err(NO) }
     pub fn enabled() -> bool { false }
+    pub fn register_identity(id: &str, icon: &Path) -> Result<()> { Ok(()) }
 }

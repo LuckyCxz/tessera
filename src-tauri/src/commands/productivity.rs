@@ -35,7 +35,7 @@ pub async fn weather_get(app: AppHandle) -> Result<WeatherNow> {
     blocking(move || {
         let st = app.state::<AppState>();
         let c = st.config.get();
-        if !c.privacy.online_weather { return Err(Error::msg("Weather is off. Turn it on in Settings → Widgets.")); }
+        if !c.privacy.online_weather { return Err(Error::msg("Weather is off. Turn it on in Settings, Widgets and weather.")); }
         let key = format!("{:?}", c.weather);
         let mut g = st.weather.lock().unwrap_or_else(|p| p.into_inner());
         if let Some((k, w)) = &*g { if *k == key && chrono::Utc::now().timestamp_millis() - w.at < 600_000 { return Ok(w.clone()); } }

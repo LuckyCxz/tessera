@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/onest';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/jost';
+@import '@fontsource-variable/outfit';
+@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource/chakra-petch/latin-400.css';
+@import '@fontsource/chakra-petch/latin-600.css';
+@import '@fontsource/vt323/latin-400.css';
+
+/* Design tokens. Colour values come from the active theme (styles/theme.ts). */
+@theme inline {
+  --color-canvas: var(--base); --color-panel: var(--panel); --color-ink: var(--text); --color-muted: var(--muted);
+  --color-accent: var(--accent); --color-accent2: var(--accent2); --color-on-accent: var(--on-accent);
+  --color-line: var(--line); --color-fill: var(--fill); --color-fill2: var(--fill2); --color-bad: #e5675f;
+  --font-sans: var(--font-body); --font-display: var(--font-display);
+  --text-xs: .75rem; --text-sm: .8125rem; --text-base: .9rem; --text-lg: 1.0625rem; --text-xl: 1.375rem; --text-2xl: 1.875rem;
+  /* Radius follows nesting: control < card < panel < window */
+  --radius-control: 8px; --radius-card: 14px; --radius-panel: 18px;
+  --shadow-float: 0 1px 2px var(--shade), 0 18px 48px -12px var(--shade);
+  --shadow-raise: 0 1px 2px var(--shade);
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+}
+
+@layer base {
+  * { scrollbar-width: thin; scrollbar-color: var(--fill2) transparent; }
+  html, body, #root { height: 100%; }
+  body { margin: 0; background: transparent; color: var(--text); font-family: var(--font-body); font-size: .9rem; line-height: 1.45; user-select: none; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button { cursor: default; }
+  input, textarea, [contenteditable] { user-select: text; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+}
+[data-motion='off'] *, [data-motion='off'] *::before { transition-duration: 0s !important; animation-duration: 0s !important; }
+
+@utility tnum { font-variant-numeric: tabular-nums; }
+@utility display { font-family: var(--font-display); letter-spacing: -.02em; }
+
+input[type='range'] { appearance: none; height: 20px; background: transparent; width: 100%; --p: 50%; }
+input[type='range']::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--accent) var(--p), var(--fill2) var(--p)); }
+input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--text); box-shadow: 0 1px 4px var(--shade); transition: transform .15s var(--ease-out); }
+input[type='range']:active::-webkit-slider-thumb { transform: scale(1.25); }
+input[type='range']:disabled { opacity: .4; }
+
+/* ── Desktop widgets ── */
+.w { position: relative; width: 100%; height: 100%; color: var(--w-text); font-family: var(--w-body); border-radius: var(--w-radius); box-shadow: var(--w-shadow); container-type: size; }
+.w-back { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; border: 1px solid var(--w-line); background: var(--w-bg); }
+.w[data-bare='true'] { box-shadow: none; } .w[data-bare='true'] > .w-back { display: none; }
+.w[data-bare='true'] { text-shadow: 0 1px 14px rgb(0 0 0 / .28); }
+.w-body { position: relative; height: 100%; padding: 16px 18px; display: flex; flex-direction: column; overflow: hidden; }
+.w-display { font-family: var(--w-display); font-weight: var(--w-weight); letter-spacing: var(--w-tracking); font-variant-numeric: tabular-nums; }
+.w-title { font-family: var(--w-display); font-weight: 600; font-size: 14px; }
+.w-muted { color: var(--w-muted); }
+.w-input { background: var(--w-fill); border-radius: min(8px, var(--w-radius)); padding: 6px 10px; width: 100%; font-size: 13px; color: inherit; outline: none; }
+.w-input::placeholder { color: var(--w-muted); }
+.w-input:focus { box-shadow: 0 0 0 1.5px var(--w-accent); }
+.w-track { height: 5px; border-radius: min(5px, var(--w-radius)); background: var(--w-fill); overflow: hidden; }
+.w-track > i { display: block; height: 100%; background: var(--w-accent); border-radius: inherit; transition: width calc(.5s * var(--motion, 1)) var(--ease-out); }
+@keyframes w-in { from { opacity: 0; transform: scale(.97); } }
+.w-enter { animation: w-in calc(.35s * var(--motion, 1)) var(--ease-out); }

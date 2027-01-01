@@ -28,7 +28,7 @@ pub async fn files_search(app: AppHandle, query: String) -> Result<Vec<FileHit>>
 #[tauri::command]
 pub async fn files_recent(app: AppHandle) -> Result<Vec<FileHit>> {
     blocking(move || {
-        if !app.state::<AppState>().config.get().privacy.recent_files { return Err(Error::msg("Recent files are off. Turn them on in Settings → Privacy.")); }
+        if !app.state::<AppState>().config.get().privacy.recent_files { return Err(Error::msg("Recent files are off. Turn them on in Settings, Privacy.")); }
         Ok(platform::shell::recent()?.into_iter().map(|p| {
             let m = std::fs::metadata(&p).ok();
             FileHit {

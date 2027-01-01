@@ -52,11 +52,11 @@ fn owm(c: u64) -> &'static str {
 }
 
 pub fn weather(c: &WeatherCfg, key: Option<String>) -> Result<WeatherNow> {
-    if c.place.is_empty() { return Err(Error::msg("Choose a place in Settings → Widgets")); }
+    if c.place.is_empty() { return Err(Error::msg("Choose a place in Settings, Widgets and weather")); }
     let at = chrono::Utc::now().timestamp_millis();
     let (lat, lon) = (c.lat.to_string(), c.lon.to_string());
     if c.provider == "openweathermap" {
-        let key = key.ok_or_else(|| Error::msg("Add your OpenWeatherMap API key in Settings → Widgets"))?;
+        let key = key.ok_or_else(|| Error::msg("Add your OpenWeatherMap API key in Settings, Widgets and weather"))?;
         let q = [("lat", lat), ("lon", lon), ("units", c.units.clone()), ("appid", key)];
         let n = get("https://api.openweathermap.org/data/2.5/weather", &q)?;
         let fc = get("https://api.openweathermap.org/data/2.5/forecast", &q)?;

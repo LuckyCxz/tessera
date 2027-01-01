@@ -33,7 +33,7 @@ pub async fn media_control(action: MediaAction) -> Result<()> { blocking(move ||
 pub async fn media_lyrics(app: AppHandle) -> Result<Vec<LyricLine>> {
     blocking(move || {
         let st = app.state::<AppState>();
-        if !st.config.get().privacy.online_lyrics { return Err(Error::msg("Online lyrics are off. Turn them on in Settings → Privacy.")); }
+        if !st.config.get().privacy.online_lyrics { return Err(Error::msg("Online lyrics are off. Turn them on in Settings, Privacy.")); }
         let m = st.media.lock().unwrap_or_else(|p| p.into_inner()).clone();
         if !m.available || m.artist.is_empty() { return Err(Error::msg("No lyrics for this")); }
         let key = format!("{}|{}", m.title, m.artist);
