@@ -23,6 +23,7 @@ export interface Commands {
   update_install: Cmd<void, null>
   update_dismiss: Cmd<void, null>
   app_quit: Cmd<void, null>
+  hotkey_error: Cmd<void, string | null>
   open_main: Cmd<{ page: string | null }, null>
 
   monitors_get: Cmd<void, T.MonitorInfo[]>

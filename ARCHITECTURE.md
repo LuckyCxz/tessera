@@ -28,6 +28,8 @@ React windows  ──typed commands──▶  commands/  ──▶  feature modu
 
 **One transparent window per monitor, not one per widget.** Each WebView costs tens of megabytes, so all widgets on a monitor share one. `SetWindowRgn` cuts that window to the widgets' rectangles, so clicks elsewhere reach the desktop without polling the cursor. While dragging, the window is temporarily whole.
 
+**All windows share one page process** (`--process-per-site`). Measured on the owner's PC 30 seconds after starting 0.3.1, private memory fell from 269 to 237 MB with the main window closed and from 362 to 306 MB with it open. The cost: a page that hangs or crashes its process affects every window, so heavy work belongs in Rust or on the GPU.
+
 **Still wallpapers use Windows itself** (`IDesktopWallpaper`) and cost nothing when idle. Only scenes, GIFs and video get a render window.
 
 **Live wallpapers use an undocumented Explorer message** (`0x052C`) to draw behind the icons. Windows has no documented way. It is confined to `platform/win/window.rs`, handles both the classic and the Windows 11 24H2 layouts, and fails visibly in Settings → About.

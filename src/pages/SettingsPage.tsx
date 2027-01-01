@@ -34,23 +34,30 @@ function Sw<K extends keyof Settings>({ s, k, f, title, hint }: { s: Settings; k
 const Go = ({ to, children }: { to: string; children: string }) => { const go = useNav(n => n.go); return <Button onClick={() => go(to)}>{children}</Button> }
 const Mod = ({ s, m, title, hint }: { s: Settings; m: keyof Modules; title: string; hint?: string }) => <Sw s={s} k="modules" f={m} title={title} hint={hint} />
 
-function Hotkey({ value }: { value: string }) {
+function Hotkey({ value, onDone }: { value: string; onDone: () => void }) {
   const [on, set] = useState(false)
   return <Button onBlur={() => set(false)} onClick={() => set(true)} className="min-w-40 tnum" onKeyDown={e => {
     if (!on) return
     e.preventDefault(); e.stopPropagation()
     if (e.key === 'Escape') return set(false)
-    if (e.key === 'Backspace') { patch({ general: { launcher_hotkey: '' } }); return set(false) }
+    if (e.key === 'Backspace') { patch({ general: { launcher_hotkey: '' } }).then(onDone); return set(false) }
     if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return
     const mods = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Super'].filter(Boolean)
     if (!mods.length) return toast('Include Ctrl, Alt or the Windows key', true)
-    patch({ general: { launcher_hotkey: [...mods, e.code.replace(/^Key|^Digit/, '')].join('+') } }); set(false)
+    patch({ general: { launcher_hotkey: [...mods, e.code.replace(/^Key|^Digit/, '')].join('+') } }).then(onDone); set(false)
   }}>{on ? 'Press a shortcut' : value || 'None'}</Button>
+}
+
+function HotkeyRow({ value }: { value: string }) {
+  const [problem, set] = useState<string | null>(null)
+  const load = () => { call('hotkey_error').then(set, () => {}) }
+  useEffect(load, [])
+  return <Row title="Search shortcut" hint={problem ?? 'Opens search from anywhere. Press Backspace while recording to remove it.'}><Hotkey value={value} onDone={load} /></Row>
 }
 
 const views: Record<Section, (p: P) => React.ReactNode> = {
   general: ({ s }) => <><Group>
-    <Row title="Search shortcut" hint="Opens search from anywhere. Press Backspace while recording to remove it."><Hotkey value={s.general.launcher_hotkey} /></Row>
+    <HotkeyRow value={s.general.launcher_hotkey} />
     <Sw s={s} k="general" f="close_to_tray" title="Keep running when I close the window" hint="Widgets, the dock and reminders only work while Tessera runs." />
     <Sw s={s} k="general" f="clock_24h" title="24-hour time" /><Sw s={s} k="general" f="week_starts_monday" title="Week starts on Monday" /></Group>
     <Group title="Modules"><Mod s={s} m="widgets" title="Widgets" /><Mod s={s} m="wallpaper" title="Wallpapers" hint="Turning this off restores the wallpaper you had before." /><Mod s={s} m="dock" title="Dock" /><Mod s={s} m="media" title="Music window" /><Mod s={s} m="overlay" title="Top bar" /><Mod s={s} m="clipboard" title="Clipboard history" /><Mod s={s} m="files" title="File search" /><Mod s={s} m="gaming" title="Gaming mode" /></Group></>,

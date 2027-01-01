@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2027-01-01)
+
+- Uses less memory: the dock, widgets and settings window now share one process. In a test this saved 32 MB with the settings window closed and 56 MB with it open
+- Tessera tells you when another app has taken the search shortcut, so you can choose a new one
+- New installs use Ctrl+Shift+Space for search, because Claude also uses Ctrl+Alt+Space. Your own shortcut stays as it is
+
 ## 0.4.0 (2027-01-01)
 
 - Music widget: the song that is playing, with controls, as a card, a full cover or a spinning record

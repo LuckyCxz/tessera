@@ -38,7 +38,7 @@ settings! {
         gaming: Gaming = Default::default(),
         weather: Weather = Default::default(),
     }
-    General { launcher_hotkey: String = "Ctrl+Alt+Space".into(), close_to_tray: bool = true, clock_24h: bool = true, week_starts_monday: bool = true }
+    General { launcher_hotkey: String = "Ctrl+Shift+Space".into(), close_to_tray: bool = true, clock_24h: bool = true, week_starts_monday: bool = true }
     Updates { auto_check: bool = true, skipped: String = String::new() }
     Appearance { mode: String = "dark".into(), reduce_motion: bool = false, scale: f64 = 1.0 }
     Modules {

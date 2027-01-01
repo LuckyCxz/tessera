@@ -1,10 +1,10 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Calendar, FolderSearch, Image, Minus, Monitor, Palette, PanelBottom, Search, Settings2, SlidersHorizontal, Square, SquarePen, X, type LucideIcon } from 'lucide-react'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Button, cx, spring } from '@/components/ui'
 import { call, useEvent } from '@/services/ipc'
-import { useApp } from '@/stores/app'
+import { toast, useApp } from '@/stores/app'
 import { useNav, type PageId } from '@/stores/nav'
 import { Boundary } from './Boundary'
 import { Terms, TERMS_VERSION } from './Terms'
@@ -28,6 +28,7 @@ export default function App() {
   const onboarded = useApp(s => s.settings.onboarded)
   const accepted = useApp(s => s.settings.terms_accepted >= TERMS_VERSION)
   useEvent('navigate', go)
+  useEffect(() => { if (onboarded && accepted) call('hotkey_error').then(e => { if (e) toast(`${e} Choose another search shortcut in Settings, General.`, true) }, () => {}) }, [onboarded, accepted])
   const View = pages[page]
   const item = ([id, label, Icon]: [PageId, string, LucideIcon]) => (
     <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => go(id)} className={cx('relative flex h-9 w-full items-center gap-3 rounded-control px-3 text-left text-sm transition-colors', page === id ? 'text-ink' : 'text-muted hover:text-ink')}>

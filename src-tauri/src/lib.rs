@@ -99,8 +99,9 @@ pub(crate) fn toggle_palette(app: &AppHandle) {
 pub(crate) fn register_hotkey(app: &AppHandle, keys: &str) -> error::Result<()> {
     let g = app.global_shortcut();
     let _ = g.unregister_all();
-    if keys.trim().is_empty() { return Ok(()); }
-    g.register(keys).map_err(|_| Error::msg(format!("{keys} can't be used. Another app may already have it.")))
+    let r = if keys.trim().is_empty() { Ok(()) } else { g.register(keys).map_err(|_| Error::msg(format!("{keys} can't be used. Another app may already have it."))) };
+    *app.state::<AppState>().hotkey_error.lock().unwrap_or_else(|p| p.into_inner()) = r.as_ref().err().map(|e| e.to_string());
+    r
 }
 
 /// Starts modules that are enabled and stops those that are not.
