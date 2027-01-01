@@ -20,7 +20,7 @@ pub struct Region { pub x: f64, pub y: f64, pub w: f64, pub h: f64 }
 enum Role { Surface, Wallpaper, Dock, Media, Overlay, Palette }
 
 #[derive(Clone, Debug, PartialEq)]
-struct Spec { role: Role, url: String, rect: Rect, visible: bool }
+struct Spec { role: Role, url: String, rect: Rect, visible: bool, /** sits on the desktop, below every app */ low: bool }
 
 pub fn monitors(app: &AppHandle) -> Vec<MonitorInfo> {
     let primary = app.primary_monitor().ok().flatten().map(|m| *m.position());
@@ -74,16 +74,16 @@ fn plan(st: &AppState, live: &[String]) -> BTreeMap<String, Spec> {
         for m in &mons {
             let used = all.iter().any(|w| w.monitor == m.id || (m.primary && !mons.iter().any(|x| x.id == w.monitor)));
             if used {
-                out.insert(format!("surface-{}", slug(&m.id)), Spec { role: Role::Surface, url: format!("index.html?view=surface&monitor={}", encode(&m.id)), rect: full(m), visible: !(game && c.gaming.hide_widgets) });
+                out.insert(format!("surface-{}", slug(&m.id)), Spec { low: false, role: Role::Surface, url: format!("index.html?view=surface&monitor={}", encode(&m.id)), rect: full(m), visible: !(game && c.gaming.hide_widgets) });
             }
         }
     }
     for m in mons.iter().filter(|m| live.contains(&m.id)) {
-        out.insert(format!("wallpaper-{}", slug(&m.id)), Spec { role: Role::Wallpaper, url: format!("index.html?view=wallpaper&monitor={}", encode(&m.id)), rect: full(m), visible: true });
+        out.insert(format!("wallpaper-{}", slug(&m.id)), Spec { low: false, role: Role::Wallpaper, url: format!("index.html?view=wallpaper&monitor={}", encode(&m.id)), rect: full(m), visible: true });
     }
     if c.modules.dock {
         let m = mons.iter().find(|m| m.id == c.dock.monitor).unwrap_or(primary);
-        out.insert("dock".into(), Spec { role: Role::Dock, url: "index.html?view=dock".into(), rect: dock_rect(m, &c.dock), visible: !(game && c.gaming.hide_dock) });
+        out.insert("dock".into(), Spec { role: Role::Dock, low: c.dock.layer == "desktop", url: "index.html?view=dock".into(), rect: dock_rect(m, &c.dock), visible: !(game && c.gaming.hide_dock) });
     }
     if c.modules.media {
         let playing = st.media.lock().unwrap_or_else(|p| p.into_inner()).available;
@@ -94,27 +94,27 @@ fn plan(st: &AppState, live: &[String]) -> BTreeMap<String, Spec> {
         // Saved positions are physical; drop ones that are no longer on any monitor.
         let on_screen = mons.iter().any(|m| c.media.x >= m.x as f64 && c.media.y >= m.y as f64 && c.media.x < m.x as f64 + m.width - 40.0 && c.media.y < m.y as f64 + m.height - 40.0);
         let (x, y) = if (c.media.x, c.media.y) != (-1.0, -1.0) && on_screen { (c.media.x as i32, c.media.y as i32) } else { (wa.x + wa.width as i32 - w - 24, wa.y + wa.height as i32 - h - 24) };
-        out.insert("media".into(), Spec { role: Role::Media, url: "index.html?view=media".into(), rect: Rect { x, y, w, h }, visible: (playing || !c.media.hide_when_idle) && !(game && c.gaming.hide_overlay) });
+        out.insert("media".into(), Spec { low: false, role: Role::Media, url: "index.html?view=media".into(), rect: Rect { x, y, w, h }, visible: (playing || !c.media.hide_when_idle) && !(game && c.gaming.hide_overlay) });
     }
     if c.modules.overlay {
         let (s, wa) = (primary.scale, primary.work);
         let (w, h) = ((520.0 * s) as i32, ((260.0 + c.overlay.margin) * s) as i32);
         let x = match c.overlay.position.as_str() { "left" => wa.x, "right" => wa.x + wa.width as i32 - w, _ => wa.x + (wa.width as i32 - w) / 2 };
-        out.insert("overlay".into(), Spec { role: Role::Overlay, url: "index.html?view=overlay".into(), rect: Rect { x, y: wa.y, w, h }, visible: !(game && c.gaming.hide_overlay) });
+        out.insert("overlay".into(), Spec { low: false, role: Role::Overlay, url: "index.html?view=overlay".into(), rect: Rect { x, y: wa.y, w, h }, visible: !(game && c.gaming.hide_overlay) });
     }
     out
 }
 
 /// A strip along one edge, tall enough for magnified icons and their labels.
 pub fn dock_rect(m: &MonitorInfo, d: &crate::configuration::DockSettings) -> Rect {
-    let depth = ((d.icon_size * d.magnification + 24.0 + d.margin + 36.0) * m.scale) as i32;
+    let depth = ((d.icon_size * d.magnification + 24.0 + d.margin + 220.0) * m.scale) as i32;
     let w = m.work;
     let (ww, wh) = (w.width as i32, w.height as i32);
     match d.position.as_str() {
         "top" => Rect { x: w.x, y: w.y, w: ww, h: depth },
         // Side docks need room for a label beside the icon.
-        "left" => Rect { x: w.x, y: w.y, w: depth + (140.0 * m.scale) as i32, h: wh },
-        "right" => { let d = depth + (140.0 * m.scale) as i32; Rect { x: w.x + ww - d, y: w.y, w: d, h: wh } }
+        "left" => Rect { x: w.x, y: w.y, w: depth + (60.0 * m.scale) as i32, h: wh },
+        "right" => { let d = depth + (60.0 * m.scale) as i32; Rect { x: w.x + ww - d, y: w.y, w: d, h: wh } }
         _ => Rect { x: w.x, y: w.y + wh - depth, w: ww, h: depth },
     }
 }
@@ -143,6 +143,11 @@ fn reconcile(app: &AppHandle) {
 fn ensure(app: &AppHandle, label: &str, s: &Spec) -> Result<()> {
     let st = app.state::<AppState>();
     let key = (s.rect.x, s.rect.y, s.rect.w, s.rect.h);
+    // Moving between layers changes ownership and styles, so start fresh.
+    if s.role == Role::Dock {
+        let was = st.dock_low.swap(s.low, std::sync::atomic::Ordering::Relaxed);
+        if was != s.low { if let Some(w) = app.get_webview_window(label) { w.destroy()?; std::thread::sleep(Duration::from_millis(150)); } }
+    }
     let (w, fresh) = match app.get_webview_window(label) { Some(w) => (w, false), None => (build(app, label, s)?, true) };
     let moved = st.placed.lock().unwrap_or_else(|p| p.into_inner()).insert(label.into(), key) != Some(key);
     if s.role == Role::Wallpaper {
@@ -158,10 +163,11 @@ fn ensure(app: &AppHandle, label: &str, s: &Spec) -> Result<()> {
         w.set_size(PhysicalSize::new(s.rect.w as u32, s.rect.h as u32))?;
     }
     if fresh {
-        let (h, role) = (hwnd(&w), s.role);
+        let (h, role, low) = (hwnd(&w), s.role, s.low);
         on_main(app, move || {
             match role {
                 Role::Surface => platform::window::pin_to_desktop(h)?,
+                Role::Dock if low => platform::window::pin_to_desktop(h)?,
                 Role::Palette => platform::window::tool_window(h, false)?,
                 _ => platform::window::tool_window(h, true)?,
             }
@@ -175,7 +181,7 @@ fn ensure(app: &AppHandle, label: &str, s: &Spec) -> Result<()> {
 }
 
 fn build(app: &AppHandle, label: &str, s: &Spec) -> Result<WebviewWindow> {
-    let top = matches!(s.role, Role::Dock | Role::Media | Role::Overlay | Role::Palette);
+    let top = !s.low && matches!(s.role, Role::Dock | Role::Media | Role::Overlay | Role::Palette);
     let b = WebviewWindowBuilder::new(app, label, WebviewUrl::App(s.url.clone().into()))
         .title("Tessera").decorations(false).transparent(s.role != Role::Wallpaper).shadow(false).resizable(false)
         .skip_taskbar(true).visible(false).focused(false).always_on_top(top).maximizable(false).minimizable(false);
@@ -222,7 +228,7 @@ pub fn toggle_palette(app: &AppHandle) -> Result<()> {
         .or_else(|| mons.iter().find(|m| m.primary)).ok_or_else(|| Error::msg("No display found"))?;
     let (w, h) = ((680.0 * m.scale) as i32, (460.0 * m.scale) as i32);
     let rect = Rect { x: m.x + (m.width as i32 - w) / 2, y: m.y + (m.height * 0.2) as i32, w, h };
-    ensure(app, "palette", &Spec { role: Role::Palette, url: "index.html?view=palette".into(), rect, visible: true })?;
+    ensure(app, "palette", &Spec { low: false, role: Role::Palette, url: "index.html?view=palette".into(), rect, visible: true })?;
     if let Some(w) = app.get_webview_window("palette") { w.set_focus()?; }
     events::emit(app, events::PALETTE_SHOWN, ());
     Ok(())

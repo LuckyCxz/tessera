@@ -6,7 +6,7 @@ import { Page } from '@/layouts/Page'
 import { call } from '@/services/ipc'
 import { IMAGES, pickFile, pickFiles, useFileDrop } from '@/services/pick'
 import { attempt, patch, useApp } from '@/stores/app'
-import { DockBar, ItemIcon } from '@/features/dock/DockBar'
+import { DockBar, entries, ItemIcon } from '@/features/dock/DockBar'
 import { SourceThumb } from '@/features/themes/ThemeThumb'
 import { rank } from '@/features/palette/PaletteView'
 import type { AppEntry, DockItem, DockLayout } from '@/types'
@@ -32,6 +32,8 @@ export default function DockPage() {
       panel={<div>
         <h2 className="mb-2 text-lg font-semibold">Appearance</h2>
         <L label="Show the dock"><Toggle label="Show the dock" on={settings.modules.dock} onChange={v => patch({ modules: { dock: v } })} /></L>
+        <F label="When windows need the space"><Select label="When windows need the space" className="w-full" value={cfg.layer} onChange={layer => set({ layer })} options={[{ value: 'dodge', label: 'Slide away, return at the edge' }, { value: 'desktop', label: 'Stay behind windows' }, { value: 'top', label: 'Stay on top' }]} /></F>
+        <div className="my-3 border-y border-line py-3"><TaskbarOptions /></div>
         <F label="Position"><Segmented label="Position" value={cfg.position} onChange={position => set({ position })} options={['bottom', 'top', 'left', 'right'].map(v => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))} /></F>
         {monitors.length > 1 && <F label="Display"><Select label="Display" className="w-full" value={cfg.monitor} onChange={monitor => set({ monitor })} options={[{ value: '', label: 'Main display' }, ...monitors.map(m => ({ value: m.id, label: `Display ${m.number}` }))]} /></F>}
         <F label="Icon size"><Slider label="Icon size" min={24} max={96} value={cfg.icon_size} format={px} onChange={icon_size => set({ icon_size })} /></F>
@@ -44,10 +46,11 @@ export default function DockPage() {
         <L label="Glass highlights"><Toggle label="Glass highlights" on={cfg.blur} onChange={blur => set({ blur })} /></L>
         <L label="Hide until I reach the edge"><Toggle label="Hide until I reach the edge" on={cfg.auto_hide} onChange={auto_hide => set({ auto_hide })} /></L>
         <L label="Mark running apps"><Toggle label="Mark running apps" on={cfg.show_running} onChange={show_running => set({ show_running })} /></L>
+        <L label="Show apps that aren’t pinned"><Toggle label="Show apps that aren’t pinned" on={cfg.show_windows} onChange={show_windows => set({ show_windows })} /></L>
       </div>}>
       <div className={`relative flex h-52 overflow-hidden rounded-card ${over ? 'ring-2 ring-accent' : ''}`} style={{ alignItems: cfg.position === 'top' ? 'flex-start' : cfg.position === 'bottom' ? 'flex-end' : 'center', justifyContent: cfg.position === 'left' ? 'flex-start' : cfg.position === 'right' ? 'flex-end' : 'center', padding: 14 }}>
         <SourceThumb source={theme.wallpaper} className="absolute inset-0 size-full" />
-        <div className="relative" style={side ? { zoom: Math.min(1, 180 / ((cfg.icon_size + cfg.gap) * Math.max(items.length, 1) + 16)) } : { zoom: Math.min(1, 560 / ((cfg.icon_size + cfg.gap) * Math.max(items.length, 1) + 16)) }}>{items.length ? <DockBar items={items} cfg={cfg} theme={theme} running={[]} /> : <p className="rounded-card bg-panel px-4 py-2 text-sm">Your dock is empty</p>}</div>
+        <div className="relative" style={side ? { zoom: Math.min(1, 180 / ((cfg.icon_size + cfg.gap) * Math.max(items.length, 1) + 16)) } : { zoom: Math.min(1, 560 / ((cfg.icon_size + cfg.gap) * Math.max(items.length, 1) + 16)) }}>{items.length ? <DockBar list={entries(items, [], false)} cfg={cfg} theme={theme} /> : <p className="rounded-card bg-panel px-4 py-2 text-sm">Your dock is empty</p>}</div>
       </div>
       <div className="mt-6 mb-1 flex items-center justify-between"><h2 className="text-lg font-semibold">Items</h2><Button kind="ghost" icon={<Minus />} onClick={() => store([...items, { id: crypto.randomUUID(), name: 'Separator', kind: 'separator', target: '', icon: null }])}>Add separator</Button></div>
       {!items.length && <Empty icon={<AppWindow />} title="Add the apps you open most">Choose from your installed apps, or drop programs, files and folders here.</Empty>}
@@ -67,6 +70,21 @@ export default function DockPage() {
       <DockLayouts open={dialog === 'layouts'} onClose={() => setDialog(null)} />
     </Page>
   )
+}
+
+function TaskbarOptions() {
+  const { taskbar: t, dock } = useApp(s => s.settings)
+  const turn = (hide: boolean) => patch({ taskbar: { hide }, ...(hide ? { modules: { dock: true }, dock: { show_windows: true, ...(dock.layer === 'desktop' ? { layer: 'dodge' } : {}) } } : {}) })
+  return <>
+    <h3 className="font-semibold">Windows taskbar</h3>
+    <L label="Replace it with the dock"><Toggle label="Replace the taskbar with the dock" on={t.hide} onChange={turn} /></L>
+    <p className="text-sm text-muted">Hides the taskbar on every display. It comes back when you turn this off or quit Tessera.</p>
+    {t.hide && <>
+      <L label="Start button"><Toggle label="Start button" on={t.start} onChange={start => patch({ taskbar: { start } })} /></L>
+      <L label="Clock"><Toggle label="Clock" on={t.clock} onChange={clock => patch({ taskbar: { clock } })} /></L>
+      <L label="Network and battery"><Toggle label="Network and battery" on={t.status} onChange={status => patch({ taskbar: { status } })} /></L>
+      <p className="text-sm text-muted">Tray icons can’t be moved into the dock. The arrow beside the clock brings the real taskbar back for a few seconds.</p></>}
+  </>
 }
 
 function AddApps({ open, onClose, have }: { open: boolean; onClose: () => void; have: DockItem[] }) {

@@ -8,6 +8,7 @@ pub mod secrets;
 pub mod shell;
 pub mod startup;
 pub mod system;
+pub mod taskbar;
 pub mod toasts;
 pub mod wallpaper;
 pub mod window;

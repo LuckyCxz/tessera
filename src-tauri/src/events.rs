@@ -6,6 +6,8 @@ pub const SETTINGS: &str = "settings";
 pub const WIDGETS: &str = "widgets";
 pub const THEME: &str = "theme";
 pub const DOCK: &str = "dock";
+/// true while a window overlaps the resting dock
+pub const DOCK_COVERED: &str = "dock-covered";
 pub const WALLPAPER: &str = "wallpaper";
 pub const MONITORS: &str = "monitors";
 pub const MEDIA: &str = "media";

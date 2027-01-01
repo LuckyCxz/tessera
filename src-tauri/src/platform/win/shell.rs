@@ -1,7 +1,7 @@
 use super::{wide, Com};
-use crate::{error::{Error, Result}, platform::AppEntry};
+use crate::{error::{Error, Result}, platform::{AppEntry, AppWindow, Rect, ShellKey}};
 use std::{ffi::c_void, path::{Path, PathBuf}};
-use windows::{core::{w, Interface, BOOL, PCWSTR, PWSTR}, Win32::{Foundation::*, Graphics::Gdi::*, System::{Com::*, Threading::*}, UI::{Shell::*, WindowsAndMessaging::*}}};
+use windows::{core::{w, Interface, BOOL, PCWSTR, PWSTR}, Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, System::{Com::*, Threading::*}, UI::{Shell::*, WindowsAndMessaging::*}}};
 
 fn execute(file: &str) -> Result<()> {
     let _com = Com::new();
@@ -160,22 +160,56 @@ fn top_windows() -> Vec<HWND> {
     v
 }
 
-/// (program path, app id) for every window that would appear on the taskbar.
-pub fn running() -> Vec<(String, String)> {
+/// Every window that would appear on the taskbar, front to back.
+pub fn windows() -> Vec<AppWindow> {
     let _com = Com::new();
-    top_windows().into_iter().filter_map(|h| Some((window_exe(h)?.0.to_lowercase(), window_app_id(h).unwrap_or_default()))).collect()
+    let fg = unsafe { GetForegroundWindow() };
+    let desktop = unsafe { GetShellWindow() };
+    top_windows().into_iter().filter(|h| *h != desktop).filter_map(|h| {
+        let (exe, _) = window_exe(h)?;
+        if exe.to_lowercase().ends_with(r"\textinputhost.exe") { return None; }
+        let mut r = RECT::default();
+        let mut t = [0u16; 256];
+        unsafe {
+            // The DWM frame excludes the invisible resize border.
+            if DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, &mut r as *mut _ as *mut c_void, size_of::<RECT>() as u32).is_err() { let _ = GetWindowRect(h, &mut r); }
+            let n = GetWindowTextW(h, &mut t) as usize;
+            Some(AppWindow {
+                handle: h.0 as isize, title: String::from_utf16_lossy(&t[..n]), exe, app_id: window_app_id(h).unwrap_or_default(), active: h == fg,
+                rect: Rect { x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top }, minimized: IsIconic(h).as_bool(),
+            })
+        }
+    }).collect()
 }
 
-/// Brings an app's existing window forward. `target` is a path or an app id.
-pub fn focus(target: &str) -> bool {
-    let _com = Com::new();
-    let t = target.to_lowercase();
-    for h in top_windows() {
-        let hit = window_exe(h).is_some_and(|e| e.0.to_lowercase() == t) || window_app_id(h).is_some_and(|i| i.to_lowercase() == t);
-        if hit { unsafe {
-            if IsIconic(h).as_bool() { let _ = ShowWindow(h, SW_RESTORE); }
-            return SetForegroundWindow(h).as_bool();
-        } }
+/// Taskbar behaviour for one app's windows: bring forward, step to the next
+/// when it is already in front, or minimise when it has only one.
+pub fn activate(handles: &[isize]) -> bool {
+    let list: Vec<HWND> = handles.iter().map(|h| HWND(*h as *mut c_void)).filter(|h| unsafe { IsWindow(Some(*h)).as_bool() }).collect();
+    let Some(first) = list.first().copied() else { return false };
+    unsafe {
+        let fg = GetForegroundWindow();
+        let target = if list.contains(&fg) {
+            if list.len() == 1 { let _ = ShowWindow(fg, SW_MINIMIZE); return true; }
+            // The list is front to back, so the last one was used longest ago.
+            list[list.len() - 1]
+        } else { first };
+        if IsIconic(target).as_bool() { let _ = ShowWindow(target, SW_RESTORE); }
+        let _ = SetForegroundWindow(target);
     }
-    false
+    true
+}
+
+/// Asks a window to close, so the app can still offer to save.
+pub fn close(handle: isize) -> Result<()> { Ok(unsafe { PostMessageW(Some(HWND(handle as *mut c_void)), WM_CLOSE, WPARAM(0), LPARAM(0)) }?) }
+
+/// Opens parts of the Windows shell through their documented shortcuts.
+pub fn press(k: ShellKey) -> Result<()> {
+    use windows::Win32::UI::Input::KeyboardAndMouse::*;
+    let key = |vk: VIRTUAL_KEY, up: bool| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) }, ..Default::default() } } };
+    let with = match k { ShellKey::Start => None, ShellKey::QuickSettings => Some(VK_A), ShellKey::Notifications => Some(VK_N), ShellKey::Tray => Some(VK_B) };
+    let mut v = vec![key(VK_LWIN, false)];
+    if let Some(w) = with { v.push(key(w, false)); v.push(key(w, true)); }
+    v.push(key(VK_LWIN, true));
+    if unsafe { SendInput(&v, size_of::<INPUT>() as i32) } as usize == v.len() { Ok(()) } else { Err(Error::msg("Windows blocked the shortcut")) }
 }

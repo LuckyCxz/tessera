@@ -32,11 +32,13 @@ React windows  ──typed commands──▶  commands/  ──▶  feature modu
 
 **Live wallpapers use an undocumented Explorer message** (`0x052C`) to draw behind the icons. Windows has no documented way. It is confined to `platform/win/window.rs`, handles both the classic and the Windows 11 24H2 layouts, and fails visibly in Settings → About.
 
+**Replacing the taskbar** turns on Windows' own auto-hide (which frees the space), then hides the bar. The original state is saved first and restored on switch-off, on quit, and by a helper process (`--taskbar-guard`) that waits for Tessera to end, so a crash cannot leave anyone without a taskbar.
+
 **Glass is sampled, not composited.** Windows cannot blur behind parts of a window, so widgets show an aligned, pre-blurred copy of the wallpaper. It is cheap, but other windows are never blurred through a widget, and the copy is a still of moving scenes.
 
 **System readings are pulled.** Nothing is sampled unless a visible widget or page asks; requests within 0.9 s share one sample.
 
-**Polling that remains:** fullscreen check every 2 s (two window queries); Windows notifications every 2 s, only when enabled, because Windows raises change events only for packaged apps; running-app dots every 3 s while the dock is visible.
+**Polling that remains:** fullscreen check every 2 s (two window queries); Windows notifications every 2 s, only when enabled, because Windows raises change events only for packaged apps; open apps every 1.5 s while the dock is on; window overlap every 0.4 s for docks that slide away; the taskbar check every 0.5 s while it is replaced.
 
 ## Security
 

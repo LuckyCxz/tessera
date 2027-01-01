@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (2027-01-01)
+
+- The dock can replace the Windows taskbar: open apps, Start, clock, quick settings, and a button that brings the real taskbar back for tray icons
+- The dock no longer always stays on top. It slides away when a window needs the space; it can also stay behind windows or on top
+- Right-click a dock icon to pick or close windows, pin or remove it
+- Clicking an open app switches between its windows or minimises it
+
 ## 0.1.0 (2027-01-01)
 
 First working build.

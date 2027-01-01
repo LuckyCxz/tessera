@@ -24,7 +24,7 @@ pub fn apply(app: &AppHandle, patch: Value) -> Result<Settings> {
         let _ = crate::register_hotkey(app, &old.general.launcher_hotkey);
         return Err(e);
     }
-    if old.modules != new.modules || old.overlay.windows_notifications != new.overlay.windows_notifications { crate::start_modules(app); }
+    if old.modules != new.modules || old.taskbar != new.taskbar || old.dock.layer != new.dock.layer || old.overlay.windows_notifications != new.overlay.windows_notifications { crate::start_modules(app); }
     if old.modules.wallpaper && !new.modules.wallpaper { if let Err(e) = wallpaper::restore_original(&st) { log::warn!("restore wallpaper: {e}"); } }
     if old.files != new.files { st.reindex.notify_one(); }
     if old.weather != new.weather { *st.weather.lock().unwrap_or_else(|p| p.into_inner()) = None; }
@@ -125,7 +125,7 @@ pub fn open_main(app: AppHandle, page: Option<String>) { crate::spawn_open(&app,
 #[tauri::command]
 pub async fn uninstall_cleanup(app: AppHandle) -> Result<()> {
     blocking(move || {
-        apply(&app, json!({"startup": {"launch_at_login": false}, "modules": {"wallpaper": false}}))?;
+        apply(&app, json!({"startup": {"launch_at_login": false}, "taskbar": {"hide": false}, "modules": {"wallpaper": false}}))?;
         Ok(())
     }).await
 }

@@ -11,8 +11,9 @@ import type { OverlaySettings } from "./OverlaySettings";
 import type { Performance } from "./Performance";
 import type { Privacy } from "./Privacy";
 import type { Startup } from "./Startup";
+import type { Taskbar } from "./Taskbar";
 import type { WallpaperSettings } from "./WallpaperSettings";
 import type { Weather } from "./Weather";
 import type { WidgetSettings } from "./WidgetSettings";
 
-export type Settings = { onboarded: boolean, active_theme: string, general: General, appearance: Appearance, modules: Modules, widgets: WidgetSettings, wallpaper: WallpaperSettings, dock: DockSettings, media: MediaSettings, overlay: OverlaySettings, audio: AudioSettings, performance: Performance, startup: Startup, privacy: Privacy, files: FileSettings, gaming: Gaming, weather: Weather, };
+export type Settings = { onboarded: boolean, active_theme: string, general: General, appearance: Appearance, modules: Modules, widgets: WidgetSettings, wallpaper: WallpaperSettings, dock: DockSettings, taskbar: Taskbar, media: MediaSettings, overlay: OverlaySettings, audio: AudioSettings, performance: Performance, startup: Startup, privacy: Privacy, files: FileSettings, gaming: Gaming, weather: Weather, };

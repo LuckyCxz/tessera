@@ -25,6 +25,7 @@ settings! {
         widgets: WidgetSettings = Default::default(),
         wallpaper: WallpaperSettings = Default::default(),
         dock: DockSettings = Default::default(),
+        taskbar: Taskbar = Default::default(),
         media: MediaSettings = Default::default(),
         overlay: OverlaySettings = Default::default(),
         audio: AudioSettings = Default::default(),
@@ -46,8 +47,9 @@ settings! {
     DockSettings {
         position: String = "bottom".into(), monitor: String = String::new(), icon_size: f64 = 44.0, gap: f64 = 10.0,
         magnification: f64 = 1.5, auto_hide: bool = false, opacity: f64 = 0.72, blur: bool = true, radius: f64 = 20.0,
-        background: String = String::new(), show_running: bool = true, margin: f64 = 10.0,
+        background: String = String::new(), show_running: bool = true, show_windows: bool = true, layer: String = "dodge".into(), margin: f64 = 10.0,
     }
+    Taskbar { hide: bool = false, start: bool = true, clock: bool = true, status: bool = true }
     MediaSettings {
         mode: String = "compact".into(), x: f64 = -1.0, y: f64 = -1.0, opacity: f64 = 0.86, show_lyrics: bool = true,
         tint_from_artwork: bool = true, hide_when_idle: bool = true,
@@ -83,6 +85,7 @@ impl Settings {
         c(&mut self.widgets.snap_distance, 0.0, 40.0);
         one_of(&mut self.wallpaper.fit, &["cover", "contain", "stretch"]);
         one_of(&mut self.dock.position, &["bottom", "top", "left", "right"]);
+        one_of(&mut self.dock.layer, &["dodge", "top", "desktop"]);
         c(&mut self.dock.icon_size, 24.0, 96.0);
         c(&mut self.dock.gap, 0.0, 32.0);
         c(&mut self.dock.magnification, 1.0, 2.2);

@@ -32,6 +32,10 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 pub fn new_id() -> String { uuid::Uuid::new_v4().simple().to_string() }
 
 pub fn run() {
+    let args: Vec<String> = std::env::args().collect();
+    if let [_, flag, pid, state] = &args[..] {
+        if flag == "--taskbar-guard" { return platform::taskbar::run_guard(pid.parse().unwrap_or(0), state.parse().unwrap_or(0)); }
+    }
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| { let _ = spawn_open(app, None); }))
         .plugin(tauri_plugin_dialog::init())
@@ -73,6 +77,7 @@ pub fn run() {
         RunEvent::Exit => if let Some(st) = app.try_state::<AppState>() {
             st.index_stop.store(true, std::sync::atomic::Ordering::Relaxed);
             st.supervisor.stop_all();
+            dock::restore_taskbar(&st);
         },
         _ => {}
     });
@@ -109,6 +114,8 @@ pub(crate) fn start_modules(app: &AppHandle) {
     module!(c.modules.media || c.modules.overlay, "media", media::run);
     module!(c.modules.overlay && c.overlay.windows_notifications, "notifications", notifications::run);
     module!(c.modules.gaming || c.modules.wallpaper, "gaming", gaming::run);
+    module!(c.modules.dock && c.dock.layer == "dodge", "dock", dock::watch);
+    if c.modules.dock && c.taskbar.hide { s.start(app, "taskbar", dock::replace_taskbar) } else { s.stop(app, "taskbar"); dock::restore_taskbar(&st); }
     if !c.modules.files { st.index_stop.store(true, std::sync::atomic::Ordering::Relaxed); }
     module!(c.modules.files, "files", files::run);
 }

@@ -38,7 +38,12 @@ export interface Commands {
   dock_add_app: Cmd<Id & { name: string }, T.DockItem>
   dock_set_icon: Cmd<Id & { path: string }, null>
   dock_launch: Cmd<Id & { newWindow: boolean }, null>
-  dock_running: Cmd<void, string[]>
+  dock_open_apps: Cmd<void, T.OpenApp[]>
+  windows_activate: Cmd<{ handles: number[] }, null>
+  window_close: Cmd<{ handle: number }, null>
+  dock_bar_set: Cmd<{ bar: T.Region }, null>
+  dock_covered: Cmd<void, boolean>
+  shell_open: Cmd<{ what: T.ShellKey }, null>
   dock_layouts_list: Cmd<void, T.DockLayout[]>
   dock_layout_save: Cmd<{ name: string }, T.DockLayout>
   dock_layout_load: Cmd<Id, null>

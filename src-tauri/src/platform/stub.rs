@@ -12,8 +12,10 @@ pub mod shell { use super::*;
     pub fn list_apps() -> Result<Vec<AppEntry>> { Err(NO) }
     pub fn icon(target: &str, is_app: bool, size: u32) -> Result<image::RgbaImage> { Err(NO) }
     pub fn recent() -> Result<Vec<PathBuf>> { Err(NO) }
-    pub fn running() -> Vec<(String, String)> { vec![] }
-    pub fn focus(target: &str) -> bool { false }
+    pub fn windows() -> Vec<AppWindow> { vec![] }
+    pub fn activate(handles: &[isize]) -> bool { false }
+    pub fn close(handle: isize) -> Result<()> { Err(NO) }
+    pub fn press(k: ShellKey) -> Result<()> { Err(NO) }
 }
 pub mod wallpaper { use super::*;
     pub fn set_static(monitor: &str, path: &Path, fit: &str) -> Result<()> { Err(NO) }
@@ -57,6 +59,14 @@ pub mod media { use super::*;
 pub mod toasts { use super::*;
     pub fn request_access() -> Result<bool> { Err(NO) }
     pub fn list() -> Result<Vec<Toast>> { Err(NO) }
+}
+pub mod taskbar { use super::*;
+    pub fn state() -> u32 { 0 }
+    pub fn hide() -> bool { false }
+    pub fn show() {}
+    pub fn restore(state: u32) {}
+    pub fn guard(state: u32) -> Result<()> { Err(NO) }
+    pub fn run_guard(pid: u32, state: u32) {}
 }
 pub mod startup { use super::*;
     pub fn set(on: bool, minimized: bool) -> Result<()> { Err(NO) }

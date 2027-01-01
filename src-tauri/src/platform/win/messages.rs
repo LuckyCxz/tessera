@@ -29,6 +29,8 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
     let ev = match msg {
         WM_CLIPBOARDUPDATE => Some(OsEvent::Clipboard),
         WM_DISPLAYCHANGE => Some(OsEvent::Display),
+        // The usable area changed, for example because the taskbar moved or hid.
+        WM_SETTINGCHANGE if wp.0 as u32 == SPI_SETWORKAREA.0 => Some(OsEvent::Display),
         WM_POWERBROADCAST if wp.0 as u32 == PBT_APMSUSPEND => Some(OsEvent::Suspend),
         WM_POWERBROADCAST if wp.0 as u32 == PBT_APMRESUMEAUTOMATIC => Some(OsEvent::Resume),
         m if m != 0 && m == TASKBAR.with(|t| *t.borrow()) => Some(OsEvent::ExplorerRestarted),

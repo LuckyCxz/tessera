@@ -1,5 +1,5 @@
 use super::{blocking, State};
-use crate::{desktop::{self, MonitorInfo, Region}, dock::{self, DockItem, DockKind, DockLayout}, error::{Error, Result}, events, platform, security, widgets::{Layout, Widget, WidgetKind}, AppState};
+use crate::{desktop::{self, MonitorInfo, Region}, dock::{self, DockItem, DockKind, DockLayout, OpenApp}, error::{Error, Result}, events, platform, security, widgets::{Layout, Widget, WidgetKind}, AppState};
 use serde_json::{json, Value};
 use std::path::Path;
 use tauri::{AppHandle, Manager, WebviewWindow};
@@ -118,25 +118,55 @@ pub async fn dock_set_icon(app: AppHandle, id: String, path: String) -> Result<(
 pub async fn dock_launch(app: AppHandle, id: String, new_window: bool) -> Result<()> {
     blocking(move || {
         let i = app.state::<AppState>().dock.all().into_iter().find(|i| i.id == id).ok_or_else(|| Error::msg("That item is no longer in the dock"))?;
-        if !new_window && matches!(i.kind, DockKind::App | DockKind::Path) && platform::shell::focus(&i.target) { return Ok(()); }
+        if !new_window {
+            let open: Vec<isize> = platform::shell::windows().iter().filter(|w| dock::matches(&i, w)).map(|w| w.handle).collect();
+            if platform::shell::activate(&open) { return Ok(()); }
+        }
         dock::launch(&i)
     }).await
 }
-/// Ids of dock items that currently have a window open.
+/// Apps with open windows, grouped the way the dock shows them.
 #[tauri::command]
-pub async fn dock_running(app: AppHandle) -> Result<Vec<String>> {
+pub async fn dock_open_apps(app: AppHandle) -> Result<Vec<OpenApp>> {
     blocking(move || {
-        let open = platform::shell::running();
-        Ok(app.state::<AppState>().dock.all().into_iter().filter(|i| {
-            let t = i.target.to_lowercase();
-            let file = t.rsplit('\\').next().unwrap_or(&t);
-            match i.kind {
-                DockKind::Path => open.iter().any(|o| o.0 == t),
-                // Classic apps often have an id that is, or ends in, their program's path.
-                DockKind::App => open.iter().any(|o| o.1.to_lowercase() == t || (file.ends_with(".exe") && o.0.ends_with(&format!("\\{file}")))),
-                _ => false,
-            }
-        }).map(|i| i.id).collect())
+        let st = app.state::<AppState>();
+        let mut g = dock::group(&st.dock.all(), &platform::shell::windows());
+        for a in g.iter_mut().filter(|a| a.item.is_none()) { a.icon = cache_icon(&st, &a.target, a.kind == DockKind::App); }
+        Ok(g)
+    }).await
+}
+#[tauri::command]
+pub async fn windows_activate(handles: Vec<i64>) -> Result<()> {
+    blocking(move || {
+        // Only windows the dock can list; handles are reused by Windows after closing.
+        let open: Vec<isize> = platform::shell::windows().into_iter().map(|w| w.handle).filter(|h| handles.contains(&(*h as i64))).collect();
+        if platform::shell::activate(&open) { Ok(()) } else { Err(Error::msg("That window has closed")) }
+    }).await
+}
+#[tauri::command]
+pub async fn window_close(handle: i64) -> Result<()> {
+    blocking(move || if platform::shell::windows().iter().any(|w| w.handle as i64 == handle) { platform::shell::close(handle as isize) } else { Ok(()) }).await
+}
+/// The dock page reports where its bar rests, so the watcher knows what "covered" means.
+#[tauri::command]
+pub fn dock_bar_set(window: WebviewWindow, st: State, bar: Region) -> Result<()> {
+    if window.label() != "dock" { return Err(Error::msg("Only the dock can do that")); }
+    let (p, s) = (window.outer_position()?, window.scale_factor()?);
+    *st.dock_bar.lock().unwrap_or_else(|p| p.into_inner()) = Some(platform::Rect { x: p.x + (bar.x * s) as i32, y: p.y + (bar.y * s) as i32, w: (bar.w * s) as i32, h: (bar.h * s) as i32 });
+    Ok(())
+}
+#[tauri::command]
+pub fn dock_covered(st: State) -> bool { st.dock_covered.load(std::sync::atomic::Ordering::Relaxed) }
+/// Opens Start, quick settings or notifications, or lends the taskbar back for its tray icons.
+#[tauri::command]
+pub async fn shell_open(app: AppHandle, what: platform::ShellKey) -> Result<()> {
+    blocking(move || {
+        if what == platform::ShellKey::Tray {
+            *app.state::<AppState>().taskbar_peek.lock().unwrap_or_else(|p| p.into_inner()) = Some(std::time::Instant::now());
+            platform::taskbar::show();
+            std::thread::sleep(std::time::Duration::from_millis(120));
+        }
+        platform::shell::press(what)
     }).await
 }
 #[tauri::command]

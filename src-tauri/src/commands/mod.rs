@@ -21,7 +21,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         config::open_data_folder, config::restore_windows_wallpaper, config::open_main, config::uninstall_cleanup,
         desktop::monitors_get, desktop::region_set, desktop::widgets_get, desktop::widget_add, desktop::widget_update, desktop::widget_remove, desktop::widget_restack,
         desktop::layouts_list, desktop::layout_save, desktop::layout_load, desktop::layout_delete,
-        desktop::dock_get, desktop::dock_set, desktop::dock_add_path, desktop::dock_add_app, desktop::dock_set_icon, desktop::dock_launch, desktop::dock_running, desktop::dock_layouts_list, desktop::dock_layout_save, desktop::dock_layout_load, desktop::dock_layout_delete, desktop::media_moved,
+        desktop::dock_get, desktop::dock_set, desktop::dock_add_path, desktop::dock_add_app, desktop::dock_set_icon, desktop::dock_launch, desktop::dock_open_apps, desktop::windows_activate, desktop::window_close, desktop::dock_bar_set, desktop::dock_covered, desktop::shell_open, desktop::dock_layouts_list, desktop::dock_layout_save, desktop::dock_layout_load, desktop::dock_layout_delete, desktop::media_moved,
         content::themes_list, content::theme_active, content::theme_apply, content::theme_save, content::theme_delete, content::theme_export, content::theme_import,
         content::wallpapers_list, content::wallpaper_import, content::wallpaper_delete, content::wallpaper_assignments, content::wallpaper_assign, content::wallpaper_resolve, content::playback_get, content::playback_toggle,
         content::playlists_list, content::playlist_save, content::playlist_delete, content::schedules_list, content::schedule_save, content::schedule_delete,

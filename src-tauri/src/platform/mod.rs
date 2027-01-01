@@ -54,5 +54,12 @@ pub struct Connection { pub online: bool, pub name: String, /** wifi | ethernet 
 #[derive(Clone, Copy, Debug, Deserialize, TS)] #[serde(rename_all = "snake_case")] #[ts(export)]
 pub enum PowerAction { Lock, Sleep, Restart, ShutDown, SignOut }
 
+/// A window that would appear on the taskbar.
+#[derive(Clone, Debug)]
+pub struct AppWindow { pub handle: isize, pub title: String, pub exe: String, pub app_id: String, pub active: bool, pub rect: Rect, pub minimized: bool }
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, TS)] #[serde(rename_all = "snake_case")] #[ts(export)]
+pub enum ShellKey { Start, QuickSettings, Notifications, Tray }
+
 #[derive(Clone, Debug)]
 pub struct Toast { pub id: u32, pub app: String, pub title: String, pub body: String }

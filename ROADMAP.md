@@ -9,14 +9,16 @@
 | Frontend tests | Pass |
 | Real app, real IPC, on Linux | Launches; pages, themes, widgets, persistence across restart checked by eye |
 | Windows `.exe` and installer | Build; the exe starts under Wine, which has no WebView2 |
-| **On a real Windows PC** | **Not yet done** |
+| **On a real Windows PC** | **Opened by the first user; checklist below still open** |
 
-Everything in the next list compiles against the real Windows APIs but has never run on Windows:
+The app was first installed and opened on a real PC with 0.1.0, and the dock worked there. Nothing below has been checked item by item:
 
 - [ ] Widget window: shape, staying on the desktop, Win+D, 125–200% scaling
 - [ ] Live wallpaper behind icons (classic and 24H2 desktop)
 - [ ] Still wallpaper set and restore, per monitor
 - [ ] Dock: app list, icons, launch, focus, running dots, drag and drop
+- [ ] Taskbar replacement: hiding on all displays, freed space, restore on quit and after a crash
+- [ ] Dock layers: sliding away, staying behind windows
 - [ ] Media sessions, artwork, seeking
 - [ ] Reading Windows notifications from an unpackaged app
 - [ ] Volume, brightness (built-in and external), Wi-Fi and Bluetooth switches, power actions
@@ -26,6 +28,8 @@ Everything in the next list compiles against the real Windows APIs but has never
 
 ## Known limits
 
+- **Tray icons** belong to the Windows taskbar and cannot be shown in the dock.
+- **Taskbar replacement** has no window thumbnails, badges or jump lists, and the dock shows on one display only.
 - **Blur:** widgets and the dock do not blur windows behind them (see ARCHITECTURE).
 - **Incoming calls** are recognised from notification wording. Windows has no call signal for desktop apps.
 - **Clipboard history** keeps text only, unencrypted.

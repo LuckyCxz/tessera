@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { snapMove, snapResize } from '@/features/widgets/geometry'
 import { widgetsOn } from '@/features/widgets/SurfaceView'
 import { timeLeft } from '@/features/widgets/time'
+import { entries } from '@/features/dock/DockBar'
 import { rank } from '@/features/palette/PaletteView'
 import { activeLine } from '@/features/media/MediaView'
 import { appName, NOTHING, positionAt } from '@/features/media/useMedia'
@@ -62,6 +63,17 @@ describe('search and planner', () => {
     expect(streak(['2026-12-29'], today)).toBe(0)
   })
   it('formats time left', () => { expect(timeLeft(3_661_000)).toBe('01:01:01'); expect(timeLeft(90_000_000)).toBe('1d 01:00'); expect(timeLeft(-5)).toBe('00:00:00') })
+})
+
+describe('dock', () => {
+  const pin = (id: string) => ({ id, name: id, kind: 'path' as const, target: id, icon: null })
+  const app = (target: string, item: string | null) => ({ item, name: target, icon: null, active: false, windows: [{ handle: 1, title: 't' }], kind: 'path' as const, target })
+  it('puts running apps after pinned ones and never twice', () => {
+    const list = entries([pin('a'), pin('b')], [app('a.exe', 'a'), app('x.exe', null)], true)
+    expect(list.map(e => e.key)).toEqual(['a', 'b', 'gap', 'open:x.exe'])
+    expect(list[0].open).toBeTruthy()
+    expect(entries([pin('a')], [app('x.exe', null)], false).map(e => e.key)).toEqual(['a'])
+  })
 })
 
 describe('canvas', () => {

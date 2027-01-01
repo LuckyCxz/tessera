@@ -6,6 +6,7 @@ export interface Events {
   widgets: Widget[]
   theme: Theme
   dock: DockItem[]
+  'dock-covered': boolean
   wallpaper: Assignments
   monitors: MonitorInfo[]
   media: MediaInfo
