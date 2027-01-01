@@ -206,7 +206,7 @@ fn build(app: &AppHandle, label: &str, s: &Spec) -> Result<WebviewWindow> {
 /// process. Occlusion tracking is off because it would freeze windows that
 /// live behind the desktop icons. One page process serves every window, which
 /// saves 15 to 30 MB for each window after the first. Networking runs inside the
-/// browser process, which saved about 6 MB in the Bench workflow.
+/// browser process, which saved about 3 MB in the Bench workflow.
 pub fn browser_args<'a>(b: WebviewWindowBuilder<'a, tauri::Wry, AppHandle>) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
     let mut args = String::from("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required --process-per-site --enable-features=NetworkServiceInProcess2");
     // Only the copy built by the Bench workflow reads this. Releases never do.
