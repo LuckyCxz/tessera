@@ -231,6 +231,7 @@ it('a message pops out of the notch and a click opens its chat', async () => {
   const u = userEvent.setup()
   const { send } = await notch()
   send(message)
+  expect(await screen.findByRole('img', { name: 'Discord' })).toBeTruthy()
   await u.click(await screen.findByTitle('Open in Discord'))
   expect(calls.find(c => c[0] === 'notice_open')![1]).toEqual({ id: 'w7' })
   await waitFor(() => expect(screen.queryByTitle('Open in Discord')).toBeNull())

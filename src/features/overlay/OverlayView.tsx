@@ -1,15 +1,15 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { AlarmClock, BatteryCharging, BatteryMedium, Bell, BellOff, Check, ClipboardList, Mail, MessageCircle, Music, Phone, SlidersHorizontal, Sun, Wifi, WifiOff, X } from 'lucide-react'
+import { AlarmClock, BatteryCharging, BatteryMedium, Bell, BellOff, Check, ClipboardList, Music, SlidersHorizontal, Sun, Wifi, WifiOff, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { call, errorText, useEvent } from '@/services/ipc'
 import { useDocs, useNow, usePoll } from '@/hooks/useLive'
 import { patch, useApp } from '@/stores/app'
-import { alpha, luminance } from '@/styles/theme'
+import { alpha, luminance, readable } from '@/styles/theme'
 import { Art, Controls, Seek, VolumeBar } from '@/features/media/MediaView'
+import { NoticeIcon } from './NoticeIcon'
 import { appName, clock, positionAt, useMedia } from '@/features/media/useMedia'
 import type { MediaInfo, Notice, Settings } from '@/types'
 
-const ICON = { calls: Phone, messages: MessageCircle, email: Mail, reminders: Bell, other: Bell }
 const KEEP = 30
 const EAR = 12
 const spring = { type: 'spring', stiffness: 460, damping: 38 } as const
@@ -31,6 +31,9 @@ export function startTab(tabs: Tab[], unread: number, playing: boolean, last: Ta
   if (playing && tabs.includes('music')) return 'music'
   return tabs.find(t => t !== 'music') ?? tabs[0]
 }
+
+/** Dark or light, whichever reads best on `c`. */
+const on = (c: string) => (luminance(c) > 0.2 ? '#10121a' : '#ffffff')
 
 export function ago(at: number, now: number) {
   const min = Math.floor((now - at) / 60000)
@@ -84,6 +87,8 @@ export function OverlayView() {
 
   const bg = o.background || (theme.light ? '#14161f' : theme.colors.base)
   const ink = luminance(bg) > 0.35 ? '#14161d' : '#f4f5fa'
+  // The theme's accent, nudged if it would disappear against the notch.
+  const accent = readable(theme.colors.accent, bg, 4.5)
   const mode = notice ? `notice-${notice.id}` : open ? 'open' : 'rest'
   const notch = o.shape === 'notch'
   const fill = alpha(bg, o.opacity)
@@ -91,26 +96,26 @@ export function OverlayView() {
     <Shell settings={settings} fill={fill} ink={ink} notch={notch} big={mode !== 'rest'} onEnter={enter} onLeave={exit}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18 }}>
-          {notice ? <Popup n={notice} more={queue.length - 1} err={err} accent={theme.colors.accent} onOpen={() => go(notice)} onDismiss={() => dismiss(notice.id)} />
+          {notice ? <Popup n={notice} more={queue.length - 1} err={err} accent={accent} onOpen={() => go(notice)} onDismiss={() => dismiss(notice.id)} />
             : open ? (
               <div className="w-[26rem] p-3">
                 <div role="tablist" aria-label="Notch" className="mb-2 flex items-center gap-1">
                   {tabs.map(t => { const I = TABS[t].icon; return (
                     <button key={t} role="tab" aria-selected={t === shown} aria-label={TABS[t].label} title={TABS[t].label} onClick={() => { setTab(t); setLast(t) }} className={`relative grid h-8 w-10 place-items-center rounded-full transition ${t === shown ? 'bg-current/15' : 'opacity-60 hover:opacity-100'}`}>
-                      <I size={16} />{t === 'notices' && unread > 0 && t !== shown && <i className="absolute top-1 right-2 size-2 rounded-full" style={{ background: theme.colors.accent }} />}
+                      <I size={16} />{t === 'notices' && unread > 0 && t !== shown && <i className="absolute top-1 right-2 size-2 rounded-full" style={{ background: accent }} />}
                     </button>) })}
                   <span className="ml-auto pr-2 font-semibold"><Time /></span>
                 </div>
                 <div role="tabpanel" aria-label={TABS[shown].label} className="max-h-[14rem] overflow-y-auto">
                   {shown === 'music' && <MusicTab m={m} onError={setErr} />}
-                  {shown === 'notices' && <NoticesTab list={list} quiet={o.quiet} onOpen={go} onClear={() => call('notices_clear').then(() => { setList([]); setUnread(0) }, e => setErr(errorText(e)))} onQuiet={() => { if (!o.quiet) setQueue([]); patch({ overlay: { quiet: !o.quiet } }) }} />}
+                  {shown === 'notices' && <NoticesTab accent={accent} list={list} quiet={o.quiet} onOpen={go} onClear={() => call('notices_clear').then(() => { setList([]); setUnread(0) }, e => setErr(errorText(e)))} onQuiet={() => { if (!o.quiet) setQueue([]); patch({ overlay: { quiet: !o.quiet } }) }} />}
                   {shown === 'reminders' && <RemindersTab />}
                   {shown === 'clipboard' && <ClipboardTab onError={setErr} />}
                   {shown === 'controls' && <ControlsTab onError={setErr} />}
                 </div>
                 {err && <p role="alert" className="px-1 pt-2 text-xs">{err}</p>}
               </div>
-            ) : <Rest m={m} unread={unread} accent={theme.colors.accent} />}
+            ) : <Rest m={m} unread={unread} accent={accent} />}
         </motion.div>
       </AnimatePresence>
     </Shell>
@@ -182,17 +187,17 @@ function Rest({ m, unread, accent }: { m: MediaInfo; unread: number; accent: str
       {o.show_system && s && <span className="opacity-80 tnum">CPU {Math.round(s.cpu)}%, RAM {Math.round((s.mem_used / s.mem_total) * 100)}%</span>}
       {o.show_network && s?.connection && (s.connection.online ? <Wifi size={15} aria-label="Online" /> : <WifiOff size={15} aria-label="Offline" />)}
       {o.show_battery && s?.battery && <span className="flex items-center gap-1 tnum">{s.battery.charging ? <BatteryCharging size={16} /> : <BatteryMedium size={16} />}{s.battery.percent}%</span>}
-      {unread > 0 && <span aria-label={`${unread} unread`} className="grid h-4 min-w-4 place-items-center rounded-full px-1 text-[11px] font-bold text-[#10121a] tnum" style={{ background: accent }}>{unread}</span>}
+      {unread > 0 && <span aria-label={`${unread} unread`} className="grid h-4 min-w-4 place-items-center rounded-full px-1 text-[11px] font-bold tnum" style={{ background: accent, color: on(accent) }}>{unread}</span>}
       {!media && !o.message && !o.show_clock && !need && !unread && <Bell size={15} />}
     </div>
   )
 }
 
 function Popup({ n, more, err, accent, onOpen, onDismiss }: { n: Notice; more: number; err: string; accent: string; onOpen: () => void; onDismiss: () => void }) {
-  const Icon = ICON[n.category]
+  const fill = n.category === 'calls' ? '#3fbf78' : accent
   const text = (
     <>
-      <span className="grid size-10 shrink-0 place-items-center rounded-full text-[#10121a]" style={{ background: n.category === 'calls' ? '#3fbf78' : accent }}><Icon size={18} /></span>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full " style={{ background: fill, color: on(fill) }}><NoticeIcon n={n} size={20} /></span>
       <span className="block min-w-0 flex-1"><span className="block truncate text-xs opacity-65">{n.app}{more > 0 && `, ${more} more`}</span><span className="block truncate font-semibold">{n.title}</span>{n.body && <span className="line-clamp-3 break-words opacity-80">{n.body}</span>}</span>
     </>
   )
@@ -227,7 +232,7 @@ function MusicTab({ m, onError }: { m: MediaInfo; onError: (s: string) => void }
   )
 }
 
-function NoticesTab({ list, quiet, onOpen, onClear, onQuiet }: { list: Notice[]; quiet: boolean; onOpen: (n: Notice) => void; onClear: () => void; onQuiet: () => void }) {
+function NoticesTab({ accent, list, quiet, onOpen, onClear, onQuiet }: { accent: string; list: Notice[]; quiet: boolean; onOpen: (n: Notice) => void; onClear: () => void; onQuiet: () => void }) {
   const on = useApp(s => s.settings.overlay.windows_notifications)
   const now = useNow(30).getTime()
   return (
@@ -238,8 +243,7 @@ function NoticesTab({ list, quiet, onOpen, onClear, onQuiet }: { list: Notice[];
       </div>
       {!list.length && <Quiet>{on ? 'No new notifications' : 'Only Tessera’s own reminders show here. To see messages from other apps, turn them on in Settings, Notch and notifications.'}</Quiet>}
       <ul className="mt-1">{list.map(n => {
-        const I = ICON[n.category]
-        const row = <><I size={16} className="mt-0.5 shrink-0 opacity-70" /><span className="block min-w-0 flex-1"><span className="flex gap-2"><span className="truncate font-semibold">{n.title}</span><span className="ml-auto shrink-0 text-xs opacity-60 tnum">{ago(n.at, now)}</span></span><span className="line-clamp-2 break-words opacity-75">{n.body || n.app}</span></span></>
+        const row = <><span className="mt-0.5 shrink-0" style={{ color: accent }}><NoticeIcon n={n} size={17} /></span><span className="block min-w-0 flex-1"><span className="flex gap-2"><span className="truncate font-semibold">{n.title}</span><span className="ml-auto shrink-0 text-xs opacity-60 tnum">{ago(n.at, now)}</span></span><span className="line-clamp-2 break-words opacity-75">{n.body || n.app}</span></span></>
         const cls = 'flex w-full items-start gap-3 rounded-xl px-2.5 py-2 text-left'
         return <li key={n.id}>{n.can_open ? <button title={`Open in ${n.app}`} className={`${cls} transition-colors hover:bg-current/10`} onClick={() => onOpen(n)}>{row}</button> : <div className={cls}>{row}</div>}</li>
       })}</ul>
