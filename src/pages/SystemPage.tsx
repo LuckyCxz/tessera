@@ -52,7 +52,7 @@ export default function SystemPage() {
             <Row title="Detect fullscreen apps" hint="Hides Tessera’s windows while you play, then puts them back. Your apps and Windows settings are never touched."><Toggle label="Detect fullscreen apps" on={cfg.gaming.enabled} onChange={enabled => patch({ gaming: { enabled } })} /></Row>
             {cfg.gaming.enabled && <>
               <Row title="Turn on now" hint={g?.active ? `Active: ${g.app?.split('\\').pop()}` : undefined}><Gamepad2 className="size-4 text-muted" /><Toggle label="Turn on now" on={!!g?.forced} onChange={on => call('gaming_force', { on }).then(game.reload)} /></Row>
-              {([['hide_widgets', 'Hide widgets'], ['hide_dock', 'Hide the dock'], ['hide_overlay', 'Hide the top bar and music'], ['pause_wallpaper', 'Pause live wallpapers']] as const).map(([k, l]) => <Row key={k} title={l}><Toggle label={l} on={cfg.gaming[k]} onChange={v => patch({ gaming: { [k]: v } })} /></Row>)}
+              {([['hide_widgets', 'Hide widgets'], ['hide_dock', 'Hide the dock'], ['hide_overlay', 'Hide the notch and music'], ['pause_wallpaper', 'Pause live wallpapers']] as const).map(([k, l]) => <Row key={k} title={l}><Toggle label={l} on={cfg.gaming[k]} onChange={v => patch({ gaming: { [k]: v } })} /></Row>)}
               <Row title="Ignore these programs" hint="Separate with commas, for example vlc.exe" wide><LazyInput aria-label="Ignored programs" placeholder="None" value={cfg.gaming.ignore.join(', ')} onCommit={v => patch({ gaming: { ignore: v.split(',').map(x => x.trim()).filter(Boolean) } })} /></Row></>}
           </Group>
         </div>

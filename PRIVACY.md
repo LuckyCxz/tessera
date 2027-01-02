@@ -11,7 +11,7 @@ Settings, notes, tasks, habits, themes, wallpapers and drawings are kept in Tess
 - Clipboard history saves text you copy. It is not encrypted. Items that password managers mark as private are skipped.
 - File search saves the names, sizes and dates of files in folders you choose. It does not read what is inside them.
 
-If you allow it to read Windows notifications, Tessera shows them but does not save them. API keys are encrypted with your Windows account.
+If you allow it to read Windows notifications, Tessera shows them but does not save them. The latest 30 stay in memory until you clear them, turn the feature off or close Tessera. When Discord sends one, Tessera also looks up that notification in the list Windows keeps on your PC, to find which chat a click should open. API keys are encrypted with your Windows account.
 
 ## What goes over the internet
 

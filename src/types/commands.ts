@@ -142,5 +142,8 @@ export interface Commands {
   gaming_get: Cmd<void, T.GamingState>
   gaming_force: Cmd<{ on: boolean }, null>
   notifications_request: Cmd<void, boolean>
+  notices_get: Cmd<void, T.Notice[]>
+  notice_open: Cmd<Id, null>
+  notices_clear: Cmd<void, null>
   notice_test: Cmd<void, null>
 }

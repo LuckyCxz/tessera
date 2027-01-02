@@ -198,3 +198,72 @@ it('asks for the terms before anything else', async () => {
   await u.click(await screen.findByRole('button', { name: 'Accept' }))
   expect(calls.find(c => c[0] === 'settings_update')![1]).toEqual({ patch: { terms_accepted: 1 } })
 })
+
+const overlay = { shape: 'notch', size: 1, radius: 22, background: '', tab_music: true, tab_notices: true, tab_reminders: true, tab_clipboard: true, tab_controls: true, quiet: false, position: 'center', margin: 8, duration: 5, opacity: 0.94, show_clock: true, show_media: true, show_network: false, show_battery: false, show_system: false, message: '', windows_notifications: true, hide_content: false, calls: true, messages: true, email: true, other: true, reminders: true }
+const message = { id: 'w7', category: 'messages', app: 'Discord', title: 'Sam', body: 'are you coming?', at: Date.now(), can_open: true }
+/** Opens the notch page and returns a way to deliver backend events to it. */
+const notch = async (o = {}, notices: object[] = []) => {
+  const handlers: Record<string, (e: unknown) => void> = {}
+  let n = 0
+  const held: Record<number, (e: unknown) => void> = {}
+  mockIPC((cmd, args) => {
+    const a = args as Record<string, never>
+    calls.push([cmd, a])
+    if (cmd === refuse) throw 'Windows said no'
+    if (cmd === 'plugin:event|listen') { handlers[a.event as string] = held[a.handler as number]; return ++n }
+    if (cmd === 'notices_get') return notices
+    if (cmd === 'media_get') return NOTHING
+    if (cmd === 'reminders_list') return []
+    if (cmd === 'settings_update') return { ...settings, overlay: { ...overlay, ...o, ...(a.patch as { overlay: object }).overlay } }
+    return null
+  })
+  const tauri = (window as unknown as { __TAURI_INTERNALS__: { transformCallback: (fn: (e: unknown) => void, once?: boolean) => number } }).__TAURI_INTERNALS__
+  const was = tauri.transformCallback
+  tauri.transformCallback = (fn, once) => { const id = was(fn, once); held[id] = fn; return id }
+  useApp.setState({ settings: { ...settings, overlay: { ...overlay, ...o } } as unknown as Settings })
+  const { OverlayView } = await import('@/features/overlay/OverlayView')
+  const r = render(<OverlayView />)
+  await waitFor(() => expect(handlers.notice).toBeTruthy())
+  return { send: (p: object) => act(() => handlers.notice({ event: 'notice', id: 1, payload: p })), root: r.container.querySelector('.h-max')! }
+}
+
+it('a message pops out of the notch and a click opens its chat', async () => {
+  const u = userEvent.setup()
+  const { send } = await notch()
+  send(message)
+  await u.click(await screen.findByTitle('Open in Discord'))
+  expect(calls.find(c => c[0] === 'notice_open')![1]).toEqual({ id: 'w7' })
+  await waitFor(() => expect(screen.queryByTitle('Open in Discord')).toBeNull())
+  expect(screen.queryByLabelText('1 unread')).toBeNull()
+})
+
+it('says why when a chat could not be opened', async () => {
+  const u = userEvent.setup()
+  const { send } = await notch()
+  refuse = 'notice_open'
+  send(message)
+  await u.click(await screen.findByTitle('Open in Discord'))
+  expect((await screen.findByRole('alert')).textContent).toBe('Windows said no')
+})
+
+it('do not disturb keeps messages in the list without a pop-up', async () => {
+  const { send, root } = await notch({ quiet: true })
+  send(message)
+  expect(await screen.findByLabelText('1 unread')).toBeTruthy()
+  expect(screen.queryByText('are you coming?')).toBeNull()
+  fireEvent.mouseEnter(root)
+  expect(await screen.findByText('are you coming?')).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Notifications' }).getAttribute('aria-selected')).toBe('true')
+})
+
+it('hovering opens the notch, and the list can be cleared', async () => {
+  const u = userEvent.setup()
+  const { root } = await notch({}, [message, { ...message, id: 'r1', title: 'Tea', body: 'Ready', can_open: false }])
+  fireEvent.mouseEnter(root)
+  expect(screen.queryByRole('tab', { name: 'Clipboard' })).toBeNull()
+  await u.click(await screen.findByRole('tab', { name: 'Notifications' }))
+  expect(screen.getByText('Tea').closest('button')).toBeNull()
+  await u.click(screen.getByRole('button', { name: 'Clear all' }))
+  await waitFor(() => expect(screen.queryByText('Tea')).toBeNull())
+  expect(calls.some(c => c[0] === 'notices_clear')).toBe(true)
+})

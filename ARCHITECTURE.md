@@ -44,6 +44,8 @@ React windows  ──typed commands──▶  commands/  ──▶  feature modu
 
 **System readings are pulled.** Nothing is sampled unless a visible widget or page asks; requests within 0.9 s share one sample.
 
+**Where a notification leads:** the Windows listener leaves this out, so for Discord `toasts::raw` reads that app's entries from Windows' own notification database, read-only. Only the chat ids are kept and the link is rebuilt from them; the UI asks to open a notice by id and never supplies a link. Recent notices live in memory only.
+
 **Polling that remains:** fullscreen and covered-wallpaper check every 2 s (three window queries); Windows notifications every 2 s, only when enabled, because Windows raises change events only for packaged apps; open apps every 1.5 s while the dock is on; window overlap every 0.4 s for docks that slide away; the taskbar check every 0.5 s while it is replaced.
 
 **Dock pins are matched to windows in steps:** the exact app id, then the program the app's Start entry launches, including versioned folders (Discord) and helper programs (Steam). Packaged apps take their id from the process, because their windows do not declare one. `desktop::app_windows` is the list to use: it leaves out Tessera's own dock, widgets and overlays.

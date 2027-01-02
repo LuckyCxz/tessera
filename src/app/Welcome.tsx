@@ -32,7 +32,7 @@ export function Welcome() {
       <div className="mt-5 divide-y divide-line">
         <Row title="Replace my wallpaper" hint="Your current wallpaper is remembered, so you can put it back from Settings."><Toggle label="Replace my wallpaper" on={m.wallpaper} onChange={v => setM({ ...m, wallpaper: v })} /></Row>
         <Row title="Show a dock" hint="Sits beside the Windows taskbar. Nothing is removed."><Toggle label="Show a dock" on={m.dock} onChange={v => setM({ ...m, dock: v })} /></Row>
-        <Row title="Show the top bar" hint="Clock, music and reminders at the top of the screen."><Toggle label="Show the top bar" on={m.overlay} onChange={v => setM({ ...m, overlay: v })} /></Row>
+        <Row title="Show the notch" hint="Clock, music and reminders at the top of the screen."><Toggle label="Show the notch" on={m.overlay} onChange={v => setM({ ...m, overlay: v })} /></Row>
       </div>
     </Modal>
   )

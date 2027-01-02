@@ -24,6 +24,7 @@ First findings from 0.3.0 on Windows 11, fixed in 0.3.1 and confirmed there, alo
 - [ ] Dock layers: sliding away, staying behind windows
 - [ ] Media sessions, artwork, seeking
 - [ ] Reading Windows notifications from an unpackaged app
+- [ ] Notch: opening on hover, shape while it grows, clicking a Discord message opens that chat (also Canary), idle graphics use
 - [ ] Volume, brightness (built-in and external), Wi-Fi and Bluetooth switches, power actions
 - [ ] Gaming mode with a real game; sleep and resume; Explorer restart; unplugging a monitor
 - [ ] Idle CPU and memory measurements
@@ -35,6 +36,7 @@ First findings from 0.3.0 on Windows 11, fixed in 0.3.1 and confirmed there, alo
 - **Taskbar replacement** has no window thumbnails, badges or jump lists, and the dock shows on one display only.
 - **Blur:** widgets and the dock do not blur windows behind them (see ARCHITECTURE).
 - **Incoming calls** are recognised from notification wording. Windows has no call signal for desktop apps.
+- **Opening the right chat** works for Discord only, and reads a Windows database that is not documented. If Windows or Discord changes it, a click just opens the app.
 - **Clipboard history** keeps text only, unencrypted.
 - **File index** refreshes every six hours or on request, not instantly.
 - **Lyrics** depend on lrclib.net having the song.

@@ -30,6 +30,8 @@ pub fn apply(app: &AppHandle, patch: Value) -> Result<Settings> {
     if old.modules.wallpaper && !new.modules.wallpaper { if let Err(e) = wallpaper::restore_original(&st) { log::warn!("restore wallpaper: {e}"); } }
     // First acceptance of the terms is also the first moment a check may run.
     if old.terms_accepted == 0 && new.terms_accepted > 0 { st.update_check.notify_one(); }
+    // Turning it off also forgets what was already read.
+    if old.overlay.windows_notifications && !new.overlay.windows_notifications { st.notices.lock().unwrap_or_else(|p| p.into_inner()).retain(|(n, _)| !n.id.starts_with('w')); }
     if old.files != new.files { st.reindex.notify_one(); }
     if old.weather != new.weather { *st.weather.lock().unwrap_or_else(|p| p.into_inner()) = None; }
     gaming::refresh(app);

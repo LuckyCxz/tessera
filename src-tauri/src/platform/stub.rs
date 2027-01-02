@@ -62,6 +62,8 @@ pub mod media { use super::*;
 pub mod toasts { use super::*;
     pub fn request_access() -> Result<bool> { Err(NO) }
     pub fn list() -> Result<Vec<Toast>> { Err(NO) }
+    pub fn raw(app_id: &str) -> Result<Vec<String>> { Err(NO) }
+    pub fn open_chat(app_id: &str, path: &str) -> Result<()> { Err(NO) }
 }
 pub mod taskbar { use super::*;
     pub fn state() -> u32 { 0 }

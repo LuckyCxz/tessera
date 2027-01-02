@@ -1,5 +1,5 @@
 use super::{blocking, State};
-use crate::{desktop, error::{Error, Result}, events, gaming::{self, GamingState}, platform::{self, *}, services::online::{self, LyricLine}, system::{self, Disk, Stats}, AppState};
+use crate::{desktop, error::{Error, Result}, events, gaming::{self, GamingState}, notifications::{self, Notice}, platform::{self, *}, services::online::{self, LyricLine}, system::{self, Disk, Stats}, AppState};
 use tauri::{AppHandle, Manager};
 
 #[tauri::command]
@@ -67,4 +67,11 @@ pub async fn notifications_request(app: AppHandle) -> Result<bool> {
     }).await
 }
 #[tauri::command]
-pub fn notice_test(app: AppHandle) { crate::notifications::local(&app, "Test notification", "This is how your reminders will look.") }
+pub fn notices_get(st: State) -> Vec<Notice> { st.notices.lock().unwrap_or_else(|p| p.into_inner()).iter().map(|(n, _)| n.clone()).collect() }
+/// Opens the chat or app a notice came from.
+#[tauri::command]
+pub async fn notice_open(app: AppHandle, id: String) -> Result<()> { blocking(move || notifications::open(&app.state::<AppState>(), &id)).await }
+#[tauri::command]
+pub fn notices_clear(st: State) { st.notices.lock().unwrap_or_else(|p| p.into_inner()).clear() }
+#[tauri::command]
+pub fn notice_test(app: AppHandle) { notifications::local(&app, "Test notification", "This is how your reminders will look.") }
