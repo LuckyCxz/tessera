@@ -33,3 +33,6 @@ jobs:
           command -v makensis || choco install nsis -y --no-progress
           MSYS2_ARG_CONV_EXCL='*' makensis -V2 "-DVERSION=0.0.0" scripts/installer.nsi
       - run: cargo build --release --manifest-path tools/signer/Cargo.toml
+      # Lets the owner try a change before it is released.
+      - uses: actions/upload-artifact@v4
+        with: { name: tessera-test-build, path: release/windows/Tessera.exe, retention-days: 7 }
