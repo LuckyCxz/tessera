@@ -12,7 +12,10 @@ import type { MediaInfo, Notice, Settings } from '@/types'
 
 const KEEP = 30
 const EAR = 12
-const spring = { type: 'spring', stiffness: 460, damping: 38 } as const
+/** Soft enough to follow with the eye, without bouncing. */
+const spring = { type: 'spring', stiffness: 190, damping: 27 } as const
+/** How long that spring takes to come to rest, in milliseconds. */
+const SETTLE = 900
 
 const TABS = {
   music: { label: 'Music', icon: Music, on: (s: Settings) => s.overlay.tab_music },
@@ -80,7 +83,7 @@ export function OverlayView() {
     // While a message is out, hovering only keeps it there.
     if (!open && !notice && tabs.length) { setTab(startTab(tabs, unread, m.available, last)); setOpen(true) }
   }
-  const exit = () => { clearTimeout(leave.current); leave.current = window.setTimeout(() => { setHeld(false); setOpen(false) }, 220) }
+  const exit = () => { clearTimeout(leave.current); leave.current = window.setTimeout(() => { setHeld(false); setOpen(false) }, 320) }
   const close = () => { clearTimeout(leave.current); setHeld(false); setOpen(false) }
   const dismiss = (id: string) => { setQueue(q => q.filter(n => n.id !== id)); setUnread(u => Math.max(0, u - 1)); close() }
   const go = (n: Notice) => call('notice_open', { id: n.id }).then(() => dismiss(n.id), e => setErr(errorText(e)))
@@ -95,7 +98,7 @@ export function OverlayView() {
   return (
     <Shell settings={settings} fill={fill} ink={ink} notch={notch} big={mode !== 'rest'} onEnter={enter} onLeave={exit}>
       <AnimatePresence mode="popLayout" initial={false}>
-        <motion.div key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18 }}>
+        <motion.div key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={{ duration: 0.3, delay: 0.07, ease: 'easeOut' }}>
           {notice ? <Popup n={notice} more={queue.length - 1} err={err} accent={accent} onOpen={() => go(notice)} onDismiss={() => dismiss(notice.id)} />
             : open ? (
               <div className="w-[26rem] p-3">
@@ -106,13 +109,13 @@ export function OverlayView() {
                     </button>) })}
                   <span className="ml-auto pr-2 font-semibold"><Time /></span>
                 </div>
-                <div role="tabpanel" aria-label={TABS[shown].label} className="max-h-[14rem] overflow-y-auto">
+                <motion.div key={shown} role="tabpanel" aria-label={TABS[shown].label} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25, ease: 'easeOut' }} className="max-h-[14rem] overflow-y-auto">
                   {shown === 'music' && <MusicTab m={m} onError={setErr} />}
                   {shown === 'notices' && <NoticesTab accent={accent} list={list} quiet={o.quiet} onOpen={go} onClear={() => call('notices_clear').then(() => { setList([]); setUnread(0) }, e => setErr(errorText(e)))} onQuiet={() => { if (!o.quiet) setQueue([]); patch({ overlay: { quiet: !o.quiet } }) }} />}
                   {shown === 'reminders' && <RemindersTab />}
                   {shown === 'clipboard' && <ClipboardTab onError={setErr} />}
                   {shown === 'controls' && <ControlsTab onError={setErr} />}
-                </div>
+                </motion.div>
                 {err && <p role="alert" className="px-1 pt-2 text-xs">{err}</p>}
               </div>
             ) : <Rest m={m} unread={unread} accent={accent} />}
@@ -149,7 +152,7 @@ function Shell({ settings: { overlay: o }, fill, ink, notch, big, onEnter, onLea
     // Cover both sizes until the spring has settled, so nothing is cut off on the way.
     send(Math.max(size.w, solid.current.w) + 12, Math.max(size.h, solid.current.h) + 12)
     solid.current = size
-    const t = setTimeout(now, 450)
+    const t = setTimeout(now, SETTLE)
     addEventListener('resize', now)
     return () => { clearTimeout(t); removeEventListener('resize', now) }
   }, [size, o.size, o.position, o.margin, notch])
@@ -159,7 +162,7 @@ function Shell({ settings: { overlay: o }, fill, ink, notch, big, onEnter, onLea
     <div className="fixed inset-0 flex" style={{ paddingTop: notch ? 0 : o.margin, justifyContent: { left: 'flex-start', right: 'flex-end' }[o.position] ?? 'center', paddingInline: 12 }}>
       <div className="flex h-max items-start" style={{ zoom: o.size }} onMouseEnter={onEnter} onMouseLeave={onLeave}>
         {notch && ear('left')}
-        <motion.div initial={false} animate={size ? { width: size.w, height: size.h } : {}} transition={spring} className="relative overflow-hidden text-sm" style={{ borderRadius: notch ? `0 0 ${r}px ${r}px` : r, background: fill, color: ink }}>
+        <motion.div initial={false} animate={{ ...(size && { width: size.w, height: size.h }), borderRadius: notch ? `0px 0px ${r}px ${r}px` : `${r}px ${r}px ${r}px ${r}px` }} transition={spring} className="relative overflow-hidden text-sm" style={{ background: fill, color: ink }}>
           <div ref={inner} className="w-max">{children}</div>
         </motion.div>
         {notch && ear('right')}
