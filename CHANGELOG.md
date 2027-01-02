@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 (2027-01-02)
+
+- The top bar is now a notch. Hover over it for music, notifications, reminders, clipboard history and quick controls. Turn it on in Settings, Notch and notifications
+- Messages pop out of the notch. Click a Discord message to open that exact chat. Notifications from other apps open the app
+- Discord messages show a Discord icon in your theme's colours
+- Choose the notch's shape, size, roundness, colour and tabs
+- Do not disturb keeps messages in the notch without showing pop-ups
+
 ## 0.4.2 (2027-01-01)
 
 - Six moving wallpapers need much less graphics work: Quiet hills, Fjord, Daylight, Contours, Northern lights and Prism. Tessera draws fewer full frames and blends smoothly between them
