@@ -10,18 +10,25 @@ import { appName, clock, control, positionAt, useMedia, useTint } from './useMed
 
 export function Controls({ m, big, onError }: { m: MediaInfo; big?: boolean; onError?: (s: string) => void }) {
   const go = (type: 'toggle' | 'next' | 'previous') => control({ type }).catch(e => onError?.(errorText(e)))
-  const b = 'grid place-items-center rounded-full transition disabled:opacity-30 hover:bg-white/15 active:scale-90'
+  const b = 'grid place-items-center rounded-full transition disabled:opacity-30 hover:bg-current/15 active:scale-90'
   const s = big ? 'size-10' : 'size-8'
   return (
     <div className="flex items-center justify-center gap-1" data-nodrag>
       <button aria-label="Previous track" disabled={!m.can_previous} className={`${b} ${s}`} onClick={() => go('previous')}><SkipBack size={big ? 20 : 16} fill="currentColor" /></button>
-      <button aria-label={m.playing ? 'Pause' : 'Play'} disabled={!m.can_toggle} className={`${b} ${big ? 'size-13 bg-white/15' : s}`} onClick={() => go('toggle')}>{m.playing ? <Pause size={big ? 24 : 18} fill="currentColor" /> : <Play size={big ? 24 : 18} fill="currentColor" />}</button>
+      <button aria-label={m.playing ? 'Pause' : 'Play'} disabled={!m.can_toggle} className={`${b} ${big ? 'size-13 bg-current/15' : s}`} onClick={() => go('toggle')}>{m.playing ? <Pause size={big ? 24 : 18} fill="currentColor" /> : <Play size={big ? 24 : 18} fill="currentColor" />}</button>
       <button aria-label="Next track" disabled={!m.can_next} className={`${b} ${s}`} onClick={() => go('next')}><SkipForward size={big ? 20 : 16} fill="currentColor" /></button>
     </div>
   )
 }
 
 export const Art = ({ m, className }: { m: MediaInfo; className: string }) => m.artwork ? <img src={m.artwork} alt="" draggable={false} className={`pointer-events-none object-cover ${className}`} /> : <span className={`pointer-events-none grid place-items-center bg-white/10 ${className}`}><Music /></span>
+
+/** Where the song is. Clicking it jumps there when the player allows it. */
+export const Seek = ({ m, pos, onError }: { m: MediaInfo; pos: number; onError: (s: string) => void }) => (
+  <div data-nodrag className={`group relative h-3 ${m.can_seek ? 'cursor-pointer' : 'pointer-events-none'}`} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); control({ type: 'seek', ms: Math.round(((e.clientX - r.left) / r.width) * m.duration_ms) }).catch(x => onError(errorText(x))) }}>
+    <div className="absolute inset-x-0 top-1 h-1 overflow-hidden rounded bg-current/20"><i className="block h-full bg-current/90" style={{ width: `${(pos / m.duration_ms) * 100}%` }} /></div>
+  </div>
+)
 
 export function MediaView() {
   const m = useMedia()
@@ -43,11 +50,7 @@ export function MediaView() {
     if (!s.audio.scroll_on_media) return
     try { const v = await call('volume_get'); await call('volume_set', { level: v.level + (d < 0 ? 1 : -1) * s.audio.step }) } catch (e) { setErr(errorText(e)) }
   }
-  const bar = m.duration_ms > 0 && (
-    <div data-nodrag className={`group relative h-3 ${m.can_seek ? 'cursor-pointer' : 'pointer-events-none'}`} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); control({ type: 'seek', ms: Math.round(((e.clientX - r.left) / r.width) * m.duration_ms) }).catch(x => setErr(errorText(x))) }}>
-      <div className="absolute inset-x-0 top-1 h-1 overflow-hidden rounded bg-white/20"><i className="block h-full bg-white/90" style={{ width: `${(pos / m.duration_ms) * 100}%` }} /></div>
-    </div>
-  )
+  const bar = m.duration_ms > 0 && <Seek m={m} pos={pos} onError={setErr} />
   const shell = { background: `linear-gradient(150deg, ${alpha(bg, s.media.opacity)}, ${alpha('#0c0d14', s.media.opacity)})`, color: '#fff' }
   const size = <button data-nodrag aria-label={expanded ? 'Make compact' : 'Expand'} title={expanded ? 'Make compact' : 'Expand'} className="grid size-7 place-items-center rounded-full opacity-60 hover:bg-white/15 hover:opacity-100" onClick={() => patch({ media: { mode: expanded ? 'compact' : 'expanded' } })}>{expanded ? <ChevronsDownUp size={15} /> : <ChevronsUpDown size={15} />}</button>
 
@@ -76,12 +79,12 @@ export function MediaView() {
 }
 const Names = ({ m, center }: { m: MediaInfo; center?: boolean }) => <div className={`pointer-events-none min-w-0 ${center ? 'text-center' : ''}`}><p className="line-clamp-2 text-lg leading-tight font-semibold">{m.title}</p><p className="mt-1 truncate text-sm opacity-70">{m.artist}</p>{m.album && <p className="truncate text-sm opacity-50">{m.album}</p>}</div>
 
-function VolumeBar({ onError }: { onError: (s: string) => void }) {
+export function VolumeBar({ onError }: { onError: (s: string) => void }) {
   const { data: v, reload } = usePoll(() => call('volume_get'), 5)
   if (!v) return null
   const set = (p: Promise<unknown>) => p.then(reload, e => onError(errorText(e)))
   return (
-    <div data-nodrag className="flex items-center gap-2" style={{ ['--accent' as string]: '#fff', ['--fill2' as string]: 'rgb(255 255 255/.2)', ['--text' as string]: '#fff' }}>
+    <div data-nodrag className="flex items-center gap-2" style={{ ['--accent' as string]: 'currentColor', ['--fill2' as string]: 'color-mix(in srgb, currentColor 20%, transparent)', ['--text' as string]: 'currentColor' }}>
       <button aria-label={v.muted ? 'Unmute' : 'Mute'} className="opacity-70 hover:opacity-100" onClick={() => set(call('mute_set', { muted: !v.muted }))}>{v.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
       <input type="range" aria-label="Volume" min={0} max={100} key={v.level} defaultValue={v.level} style={{ ['--p' as string]: `${v.level}%` }} onPointerUp={e => set(call('volume_set', { level: +e.currentTarget.value }))} onInput={e => e.currentTarget.style.setProperty('--p', `${e.currentTarget.value}%`)} />
     </div>

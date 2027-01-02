@@ -58,6 +58,9 @@ settings! {
         tint_from_artwork: bool = true, hide_when_idle: bool = true,
     }
     OverlaySettings {
+        shape: String = "notch".into(), size: f64 = 1.0, radius: f64 = 22.0, background: String = String::new(),
+        tab_music: bool = true, tab_notices: bool = true, tab_reminders: bool = true, tab_clipboard: bool = true, tab_controls: bool = true,
+        quiet: bool = false,
         position: String = "center".into(), margin: f64 = 8.0, duration: f64 = 5.0, opacity: f64 = 0.94,
         show_clock: bool = true, show_media: bool = true, show_network: bool = true, show_battery: bool = true,
         show_system: bool = false, message: String = String::new(),
@@ -100,6 +103,11 @@ impl Settings {
         one_of(&mut self.media.mode, &["compact", "expanded"]);
         c(&mut self.media.opacity, 0.2, 1.0);
         one_of(&mut self.overlay.position, &["center", "left", "right"]);
+        one_of(&mut self.overlay.shape, &["notch", "pill"]);
+        c(&mut self.overlay.size, 0.8, 1.4);
+        c(&mut self.overlay.radius, 0.0, 32.0);
+        let hex = |s: &str| s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|b| b.is_ascii_hexdigit());
+        if !hex(&self.overlay.background) { self.overlay.background.clear(); }
         c(&mut self.overlay.margin, 0.0, 80.0);
         c(&mut self.overlay.duration, 1.0, 60.0);
         c(&mut self.overlay.opacity, 0.2, 1.0);
@@ -184,6 +192,16 @@ mod tests {
         let s = Storage::memory();
         s.set("settings", &json!({"dock": {"layer": "dodge", "auto_hide": false}})).unwrap();
         assert_eq!(Config::load(&s).get().dock.layer, "top");
+    }
+
+    #[test]
+    fn the_notch_only_takes_workable_looks() {
+        let mut s: Settings = serde_json::from_value(json!({"overlay": {"shape": "star", "size": 9.0, "radius": -4.0, "background": "url(x)"}})).unwrap();
+        s.sanitize();
+        assert_eq!((s.overlay.shape.as_str(), s.overlay.size, s.overlay.radius, s.overlay.background.as_str()), ("notch", 1.4, 0.0, ""));
+        s.overlay.background = "#0a0B0c".into();
+        s.sanitize();
+        assert_eq!(s.overlay.background, "#0a0B0c");
     }
 
     #[test]

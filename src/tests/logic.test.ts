@@ -1,3 +1,4 @@
+import { ago, startTab, type Tab } from '@/features/overlay/OverlayView'
 // @ts-expect-error plain script without types
 import { changelog } from '../../scripts/release-manifest.mjs'
 // @ts-expect-error node is only available to tests
@@ -132,4 +133,14 @@ describe('themes stay readable', () => {
     expect(contrast(p.muted, p.base)).toBeGreaterThan(4.4)
     expect(contrast(p.accent, p.panel)).toBeGreaterThan(3.3)
   })
+})
+
+it('the notch opens on what matters most', () => {
+  const all: Tab[] = ['music', 'notices', 'reminders']
+  expect(startTab(all, 2, true, 'music')).toBe('notices')
+  expect(startTab(all, 0, true, 'reminders')).toBe('reminders')
+  expect(startTab(all, 0, true, null)).toBe('music')
+  expect(startTab(all, 0, false, null)).toBe('notices')
+  expect(startTab([], 0, true, null)).toBeUndefined()
+  expect([ago(0, 30e3), ago(0, 300e3), ago(0, 7200e3), ago(0, 2 * 86400e3)]).toEqual(['now', '5 min', '2 h', '2 d'])
 })

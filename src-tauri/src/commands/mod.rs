@@ -31,6 +31,6 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         productivity::countdowns_list, productivity::countdown_save, productivity::countdown_delete, productivity::weather_get, productivity::weather_places,
         files::apps_list, files::app_launch, files::app_icon, files::file_open, files::file_reveal, files::files_search, files::files_recent, files::index_status, files::index_rebuild, files::clips_list, files::clip_copy, files::clip_pin, files::clip_delete, files::clips_clear, files::palette_toggle,
         system::system_stats, system::system_disks, system::system_gpus, system::volume_get, system::volume_set, system::mute_set, system::brightness_get, system::brightness_set, system::radios_get, system::radio_set, system::power_action,
-        system::media_get, system::media_control, system::media_lyrics, system::gaming_get, system::gaming_force, system::notifications_request, system::notice_test,
+        system::media_get, system::media_control, system::media_lyrics, system::gaming_get, system::gaming_force, system::notifications_request, system::notices_get, system::notice_open, system::notices_clear, system::notice_test,
     ]
 }

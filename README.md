@@ -1,6 +1,6 @@
 # Tessera
 
-Desktop customization for Windows: widgets, live wallpapers, a dock, a music window, a top bar, search, planning tools and a small canvas, tied together by themes.
+Desktop customization for Windows: widgets, live wallpapers, a dock, a music window, a notch for music and notifications, search, planning tools and a small canvas, tied together by themes.
 
 Built with Rust, Tauri 2, React, TypeScript and SQLite. Everything runs and stays on your PC.
 

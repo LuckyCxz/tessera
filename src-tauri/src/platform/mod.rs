@@ -66,4 +66,4 @@ pub struct AppWindow { pub handle: isize, pub title: String, pub exe: String, pu
 pub enum ShellKey { Start, QuickSettings, Notifications, Tray }
 
 #[derive(Clone, Debug)]
-pub struct Toast { pub id: u32, pub app: String, pub title: String, pub body: String }
+pub struct Toast { pub id: u32, pub app: String, pub app_id: String, pub title: String, pub body: String }

@@ -105,7 +105,9 @@ fn plan(st: &AppState, live: &[String]) -> BTreeMap<String, Spec> {
     }
     if c.modules.overlay {
         let (s, wa) = (primary.scale, primary.work);
-        let (w, h) = ((520.0 * s) as i32, ((260.0 + c.overlay.margin) * s) as i32);
+        // Room for the opened notch. Only the part its page reports is solid.
+        let k = c.overlay.size * c.appearance.scale;
+        let (w, h) = (((500.0 * k * s) as i32).min(wa.width as i32), (((320.0 * k + c.overlay.margin) * s) as i32).min(wa.height as i32));
         let x = match c.overlay.position.as_str() { "left" => wa.x, "right" => wa.x + wa.width as i32 - w, _ => wa.x + (wa.width as i32 - w) / 2 };
         out.insert("overlay".into(), Spec { low: false, role: Role::Overlay, url: "index.html?view=overlay".into(), rect: Rect { x, y: wa.y, w, h }, visible: !(game && c.gaming.hide_overlay) });
     }
